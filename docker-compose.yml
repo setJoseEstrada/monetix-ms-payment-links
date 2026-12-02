@@ -69,3 +69,121 @@ services:
       BASE_URL: http://host.docker.internal:3100
       TOKEN: ${TOKEN:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
+
+  # ===================================================================
+  # PERFIL "app": TODO en contenedores, para evaluar sin Node en el host.
+  #   docker compose --profile app up -d --build --wait
+  # Requiere: ../monetix-worker-settlement clonado junto a este repo y ./keys
+  # con el par RSA (npm run keys:generate o el contenedor "keys" de abajo).
+  # Usa la MISMA imagen que se desplegaría (Dockerfile), en modo api / worker.
+  # ===================================================================
+
+  # Genera ./keys/jwt-*.pem si no existen (simula al IdP local). Solo corre una vez.
+  keys:
+    profiles: ["app"]
+    image: node:22-alpine
+    working_dir: /work
+    volumes: ["./keys:/work/keys"]
+    command:
+      - node
+      - -e
+      - |
+        const fs=require('fs'),{generateKeyPairSync}=require('crypto');
+        if(fs.existsSync('keys/jwt-private.pem')){console.log('llaves ya existen');process.exit(0)}
+        const k=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
+        fs.writeFileSync('keys/jwt-private.pem',k.privateKey,{mode:0o644}); // llave SOLO local; legible para el usuario del host (el contenedor corre como root)fs.writeFileSync('keys/jwt-public.pem',k.publicKey);console.log('llaves creadas en ./keys');
+
+  api:
+    profiles: ["app"]
+    build: .
+    image: monetix-ms-payment-links:local
+    command: ["api"]
+    read_only: true
+    environment:
+      NODE_ENV: development          # production exige AWS Secrets Manager
+      HOST: 0.0.0.0
+      PORT: "3000"
+      LOG_LEVEL: info
+      SECRETS_PROVIDER: env
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: monetix
+      DB_POOL_MAX: "10"
+      DB_USER: ms_payment_links_app
+      DB_PASSWORD: app_local_only
+      DB_MIGRATION_USER: monetix_migrator
+      DB_MIGRATION_PASSWORD: migrator_local_only
+      MIGRATIONS_ON_START: "true"
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt-public.pem
+      JWT_ISSUER: https://auth.monetix.local
+      JWT_AUDIENCE: monetix-ms-payment-links
+      ACQUIRER_TIMEOUT_MS: "5000"
+      ACQUIRER_API_KEY: sim_local_only
+      RATE_LIMIT_PER_MIN: "120"
+      JOBS_ENABLED: "true"
+      REVERSAL_MAX_ATTEMPTS: "5"
+      PAYMENT_LINK_BASE_URL: http://localhost:3100/l
+    volumes: ["./keys:/app/keys:ro"]
+    ports: ["127.0.0.1:3100:3000"]
+    depends_on:
+      keys: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 3s
+      retries: 30
+
+  # Base PROPIA del worker (otro servicio, otra base). Sin puerto publicado: solo la ve el worker.
+  worker-postgres:
+    profiles: ["app"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: monetix_settlement
+      POSTGRES_USER: settlement
+      POSTGRES_PASSWORD: settlement_local_only
+    volumes:
+      - ../monetix-worker-settlement/docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U settlement -d monetix_settlement"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    profiles: ["app"]
+    build: ../monetix-worker-settlement
+    image: monetix-worker-settlement:local
+    command: ["worker"]
+    read_only: true
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: "3101"
+      SECRETS_PROVIDER: env
+      DB_HOST: worker-postgres
+      DB_PORT: "5432"
+      DB_NAME: monetix_settlement
+      DB_USER: ms_settlement_app
+      DB_PASSWORD: app_local_only
+      DB_MIGRATION_USER: settlement_migrator
+      DB_MIGRATION_PASSWORD: migrator_local_only
+      MIGRATIONS_ON_START: "true"
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_GROUP_ID: settlement-docker
+      KAFKA_FROM_BEGINNING: "true"
+      JWT_PUBLIC_KEY_PATH: /app/keys/jwt-public.pem
+      JWT_ISSUER: https://auth.monetix.local
+      JWT_AUDIENCE: monetix-ms-payment-links
+    volumes: ["./keys:/app/keys:ro"]
+    ports: ["127.0.0.1:3101:3101"]
+    depends_on:
+      keys: { condition: service_completed_successfully }
+      worker-postgres: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3101/health"]
+      interval: 3s
+      retries: 30
