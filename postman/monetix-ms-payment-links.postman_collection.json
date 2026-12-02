@@ -2,7 +2,7 @@
   "info": {
     "name": "monetix-ms-payment-links",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "API de links de pago y cobros (local).\n\n**Antes de usarla:** genera los tokens con `npm run postman:env`, importa `postman/local.postman_environment.json` y selecciónalo arriba a la derecha. Guía completa en `postman/README.md`.\n\nCorre las carpetas en orden (0 → 4): cada paso guarda ids (`linkId`, `paymentId`) que usan los siguientes."
+    "description": "API de links de pago y cobros (local).\n\n**Antes de usarla:** genera los tokens con `npm run postman:env`, importa `postman/local.postman_environment.json` y selecciónalo arriba a la derecha. \n\n- Guía de la API: [docs/api/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/README.md)\n- Contrato: [docs/api/openapi.yaml](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/openapi.yaml)\n- Cómo usar la colección: [postman/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/postman/README.md)\n- Saldo (carpetas 0 y 3): [monetix-worker-settlement](https://github.com/setJoseEstrada/monetix-worker-settlement)\n\nFuente de verdad: `postman/monetix-ms-payment-links.postman_collection.json` del repo; esta copia se reemplaza desde ahí.\n\nCorre las carpetas en orden (0 → 4): cada paso guarda ids (`linkId`, `paymentId`) que usan los siguientes."
   },
   "auth": {
     "type": "bearer",
@@ -33,10 +33,6 @@
     },
     {
       "key": "reversalPaymentId",
-      "value": ""
-    },
-    {
-      "key": "lastBody",
       "value": ""
     },
     {
@@ -93,7 +89,7 @@
                 "health"
               ]
             },
-            "description": "Comprueba que el proceso settlement está arriba.",
+            "description": "Comprueba que el worker de settlement (repo monetix-worker-settlement) está arriba.",
             "auth": {
               "type": "noauth"
             }
@@ -437,7 +433,7 @@
                 "cancel"
               ]
             },
-            "description": "ACTIVE → CANCELLED. Cancelarlo otra vez es idempotente: 200 con el mismo estado.",
+            "description": "ACTIVE → CANCELLED. Cancelarlo otra vez es idempotente: 200 con el mismo estado. Un link PAID o EXPIRED responde 409.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -532,7 +528,6 @@
                   "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                   "const b = pm.response.json();",
                   "pm.collectionVariables.set('paymentId', b.id);",
-                  "pm.collectionVariables.set('lastBody', pm.request.body.raw);",
                   "pm.test('APPROVED', () => pm.expect(b.status).to.eql('APPROVED'));"
                 ]
               }
@@ -991,7 +986,7 @@
                 "cancel"
               ]
             },
-            "description": "APPROVED → CANCELLED (void). Requiere rol gerente; settlement registra el DEBIT.",
+            "description": "APPROVED → CANCELLED (void). Requiere rol gerente; el worker de settlement registra el DEBIT.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1038,7 +1033,7 @@
                 "balance"
               ]
             },
-            "description": "Lo sirve el proceso settlement (puerto 3101). Se actualiza unos segundos después de cada cobro, cuando llega el evento de Kafka.",
+            "description": "Lo sirve el servicio monetix-worker-settlement (otro repositorio, su propia base, puerto 3101). Se actualiza unos segundos después de cada cobro, cuando llega el evento de Kafka (consistencia eventual).",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1160,7 +1155,7 @@
                 "payments"
               ]
             },
-            "description": "Token alterado.",
+            "description": "Token alterado (alg: none, sin firma).",
             "auth": {
               "type": "bearer",
               "bearer": [

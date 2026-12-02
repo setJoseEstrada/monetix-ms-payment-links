@@ -9,11 +9,12 @@
 # No hay secretos de AWS guardados en GitHub: se usa OIDC (credenciales temporales por ejecución).
 name: cd
 
+# APAGADO A PROPÓSITO: todavía no existe la infraestructura de AWS (cuenta, EKS, ECR, rol OIDC).
+# Solo corre si alguien lo lanza a mano (Actions → cd → Run workflow) y además el job se salta
+# solo si la variable AWS_DEPLOY_ROLE_ARN no está configurada.
+# Para activarlo al tener la infra, agrega de nuevo:
+#   workflow_run: { workflows: [ci], types: [completed], branches: [main] }
 on:
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ vars.AWS_DEPLOY_ROLE_ARN != '' }}   # sin infraestructura configurada, no hace nada
     runs-on: ubuntu-latest
     environment: production   # protección: aprobación manual configurada en GitHub
     env:

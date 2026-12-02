@@ -46,6 +46,9 @@ Regla para migraciones en producción con rolling update: **siempre compatibles 
 
 ## 4. Qué se configura en GitHub
 
+> **Estado actual:** el CI corre en cada push y PR (no necesita AWS: levanta PostgreSQL, Redis y Kafka dentro del runner). El CD está **apagado**: solo se lanza a mano y el job se salta si `AWS_DEPLOY_ROLE_ARN` no existe. Al tener la infraestructura, se configuran las variables de abajo y se reactiva el disparador `workflow_run` en `cd.yml`.
+
+
 **Variables** del repositorio (no son secretas):
 
 | Variable | Ejemplo ficticio |
@@ -77,7 +80,7 @@ Regla para migraciones en producción con rolling update: **siempre compatibles 
 
 ```
 PR ──► ci.yml: tipos · unitarias · e2e (compose) · gitleaks · build + Trivy
-merge a main ──► cd.yml
+merge a main ──► cd.yml (HOY APAGADO: solo manual y se salta si no hay variables de AWS)
    OIDC → rol temporal → build → push a ECR (tag = commit)
    aprobación manual (environment: production)
    kubectl apply -k deploy/k8s
