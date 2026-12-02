@@ -26,7 +26,23 @@ git clone https://github.com/setJoseEstrada/monetix-ms-payment-links.git
 git clone https://github.com/setJoseEstrada/monetix-worker-settlement.git
 ```
 
-**2. API de pagos** (terminal 1; los comandos son iguales en PowerShell y en bash)
+**2. Opción A · Levantar TODO con Docker Compose (recomendada para evaluar)**
+
+Un solo comando levanta PostgreSQL, Redis, Kafka, la API, el worker de settlement y la base propia del worker. Usa la misma imagen (`Dockerfile`) que se desplegaría.
+
+```bash
+cd monetix-ms-payment-links
+docker compose --profile app up -d --build --wait
+```
+
+- La primera vez tarda unos minutos (construye las dos imágenes).
+- Crea solo las llaves del JWT local en `./keys`, migra las dos bases y crea los tópicos.
+- Comprueba: http://localhost:3100/health y http://localhost:3101/health → `{"status":"ok"}`.
+- Logs: `docker compose logs -f api worker` · Apagar: `docker compose --profile app down` (agrega `-v` para borrar los datos).
+
+**3. Opción B · Correr con Node (para desarrollar y para las pruebas automáticas)**
+
+API de pagos (terminal 1; los comandos son iguales en PowerShell y en bash):
 
 ```bash
 cd monetix-ms-payment-links
@@ -39,7 +55,7 @@ npm test                 # 144 pruebas (unitarias + e2e con PostgreSQL, Redis y 
 npm run start:api        # http://localhost:3100/health → {"status":"ok"}
 ```
 
-**3. Worker de settlement** (terminal 2)
+Worker de settlement (terminal 2):
 
 ```bash
 cd monetix-worker-settlement
@@ -52,9 +68,12 @@ npm test                 # 47 pruebas
 npm start                # http://localhost:3101/health
 ```
 
-**4. Probar los endpoints con Postman** (terminal 3, en `monetix-ms-payment-links`)
+> No uses las dos opciones a la vez: ocupan los mismos puertos (3100 y 3101). Las pruebas automáticas (`npm test`) sí se pueden correr con la opción A arriba, porque usan su propia base de pruebas.
+
+**4. Probar los endpoints con Postman** (con cualquiera de las dos opciones; en `monetix-ms-payment-links`)
 
 ```bash
+npm install              # si usaste la opción A y aún no lo corriste
 npm run postman:env      # genera tokens de cada rol en postman/local.postman_environment.json
 ```
 
@@ -65,6 +84,7 @@ En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.
 | Si pasa esto | Haz esto |
 |---|---|
 | `port is already allocated` | Otro programa usa 55432, 56379, 59094, 3100 o 3101. Ciérralo o cambia el puerto en `docker-compose.yml` y `.env` |
+| `--profile app` falla en `worker` con *path not found* | Clona `monetix-worker-settlement` en la MISMA carpeta que este repo |
 | `docker: command not found` o error de conexión | Abre Docker Desktop y espera a *Engine running* |
 | Windows: `cp` no copia con `*` | En PowerShell: `Copy-Item ..\monetix-ms-payment-links\keys\*.pem keys\` |
 | 401 en Postman | Los tokens duran 8 h: vuelve a correr `npm run postman:env` e importa de nuevo el environment |
