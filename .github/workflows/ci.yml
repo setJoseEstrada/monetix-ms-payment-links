@@ -72,9 +72,8 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       # Falla el PR si alguien sube una llave (como el sk_live del proveedor en la Parte B).
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gitleaks (historial completo, con .gitleaks.toml)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner --verbose
 
   image:
     needs: [test, secrets-scan]
@@ -83,10 +82,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Construir imagen
         run: docker build -t ms-payment-links:${{ github.sha }} .
-      - name: Escanear vulnerabilidades (falla con CRITICAL/HIGH corregibles)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ms-payment-links:${{ github.sha }}
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
+      - name: Escanear vulnerabilidades con Trivy (falla con CRITICAL/HIGH corregibles)
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress ms-payment-links:${{ github.sha }}
