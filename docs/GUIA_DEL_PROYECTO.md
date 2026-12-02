@@ -41,7 +41,8 @@ src/
 contracts/                       esquema del evento payment.status-changed v2 (contrato con consumidores)
 migrations/                      esquema versionado (SQL explícito)
 test/unit · test/e2e · load/     pruebas
-deploy/                          Kubernetes, IAM y roles de base de datos (borrador)
+contracts/  docs/api/              contratos del evento y de la API
+(despliegue: repo monetix-platform-deploy, GitOps con Argo CD)
 ```
 
 ### Los dos modos del binario
@@ -77,7 +78,7 @@ worker      (monetix-worker-settlement) inbox + ledger + saldo en SU base → co
   | `ms_payment_links_app` | modo `api` | SELECT/INSERT/UPDATE en sus tablas, solo SELECT en catálogos, solo INSERT en bitácoras. **Nunca DELETE ni DDL** |
   | `monetix_readonly` | reportes y soporte | SELECT de todo excepto PII (`customer`) e `idempotency_key` |
 
-  Los roles los crea infraestructura (`docker/postgres-init.sql` en local, `deploy/db/create-roles.sql` en AWS). Los permisos sobre tablas los da la migración `1733000000001-LeastPrivilegeGrants`.
+  Los roles los crea infraestructura (`docker/postgres-init.sql` en local, `db/payment-links/create-roles.sql` del repo monetix-platform-deploy en AWS). Los permisos sobre tablas los da la migración `1733000000001-LeastPrivilegeGrants`.
 
 ## 3. Requisitos y arranque
 
