@@ -31,5 +31,21 @@ describe('OpenAPI (docs/api/openapi.yaml)', () => {
   const code = routesOf([PaymentsController, PaymentLinksController, AuditController, HealthController]);
 
   it('es OpenAPI 3.1', () => expect(spec.openapi).toBe('3.1.0'));
+
+  // Una coma sin comillas dentro de { … } corta el texto y crea una "propiedad" vacía
+  // (p. ej. `description: Token faltante, vencido o inválido`). Redocly lo marca como error.
+  it('no tiene llaves sin valor (texto con comas sin comillas)', () => {
+    const empty: string[] = [];
+    const walk = (node: unknown, path: string) => {
+      if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+          if (v === null) empty.push(`${path}/${k}`);
+          walk(v, `${path}/${k}`);
+        }
+      }
+    };
+    walk(spec, '#');
+    expect(empty).toEqual([]);
+  });
   it('documenta exactamente las rutas que expone el código', () => expect(documented).toEqual(code));
 });
