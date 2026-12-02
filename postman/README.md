@@ -6,6 +6,7 @@ Cómo probar la API desde Postman en tu máquina. **Primero se genera el token y
 |---|---|
 | `monetix-ms-payment-links.postman_collection.json` | La colección: 29 peticiones en 5 carpetas |
 | `local.postman_environment.json` | Lo generas tú con `npm run postman:env`. Trae las URLs y un token por rol. **No se sube a git** |
+| *(en Postman)* | La misma colección está en el workspace personal del autor y se **reemplaza desde este archivo**: el archivo del repo es la fuente de verdad |
 | `environments/local.example.postman_environment.json` | Mismo environment pero **solo con placeholders**: el que sí vive en el repo |
 
 ---
