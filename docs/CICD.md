@@ -46,7 +46,7 @@ Regla para migraciones en producción con rolling update: **siempre compatibles 
 
 ## 4. Qué se configura en GitHub
 
-> **Estado actual:** el CI corre en cada push y PR (no necesita AWS: levanta PostgreSQL, Redis y Kafka dentro del runner). El CD está **apagado**: solo se lanza a mano y el job se salta si `AWS_DEPLOY_ROLE_ARN` no existe. Al tener la infraestructura, se configuran las variables de abajo y se reactiva el disparador `workflow_run` en `cd.yml`.
+> **Estado actual:** el CI corre solo en `main`: push a `main` y pull requests hacia `main` (no en `develop` ni `feature/*`; no necesita AWS: levanta PostgreSQL, Redis y Kafka dentro del runner). El CD está **apagado**: solo se lanza a mano y el job se salta si `AWS_DEPLOY_ROLE_ARN` no existe. Al tener la infraestructura, se configuran las variables de abajo y se reactiva el disparador `workflow_run` en `cd.yml`.
 
 
 **Variables** del repositorio (no son secretas):
