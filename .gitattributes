@@ -1,0 +1,6 @@
+# Saltos de línea LF siempre en lo que se ejecuta dentro de Linux/Docker.
+# Sin esto, Git en Windows puede convertirlos a CRLF y el contenedor falla con "/bin/sh^M".
+* text=auto eol=lf
+*.sh text eol=lf
+*.sql text eol=lf
+*.pem binary

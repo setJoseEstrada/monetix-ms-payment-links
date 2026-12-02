@@ -135,9 +135,9 @@ npm run -s token -- --merchant m-42 --roles gerente      # colaborador | auditor
 ## 4. Pruebas base de funcionalidad
 
 ```bash
-npm run test:unit     # 67, sin Docker
+npm run test:unit     # 68, sin Docker
 npm run test:e2e      # 76, con PostgreSQL, Redis y Kafka reales (compose arriba)
-npm test              # 143
+npm test              # 144
 ```
 
 | Suite | Garantiza |
