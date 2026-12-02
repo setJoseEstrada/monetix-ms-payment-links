@@ -1,0 +1,306 @@
+openapi: 3.1.0
+info:
+  title: monetix-ms-payment-links
+  version: 1.0.0
+  summary: Links de pago y cobros con tarjeta tokenizada.
+  description: |
+    Contrato oficial de la API. Se versiona junto al código: si cambia un endpoint,
+    se actualizan este archivo y la colección de Postman en el mismo PR
+    (`test/unit/openapi.spec.ts` falla si una ruta del código no está aquí).
+
+    - Autenticación: JWT RS256 emitido por el IdP (`Authorization: Bearer <token>`).
+    - Montos en unidades menores (centavos), monedas ISO 4217.
+    - Todo dato se filtra por el `merchant_id` del token: otro comercio = 404.
+    - El saldo (`GET /v1/merchants/me/balance`) lo sirve otro servicio: monetix-worker-settlement.
+servers:
+  - url: http://localhost:3100
+    description: Local (docker compose)
+  - url: https://api.payments.monetix.example
+    description: Producción (ficticio)
+security:
+  - bearerAuth: []
+tags:
+  - name: links
+  - name: payments
+  - name: audit
+  - name: health
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Salud del servicio (probes)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { status: { const: ok } } } } }
+
+  /v1/payment-links:
+    post:
+      tags: [links]
+      summary: Generar un link de pago
+      description: 'Permiso `links:create` (rol gerente).'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreatePaymentLink' } } }
+      responses:
+        '201': { description: Link ACTIVE, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentLink' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    get:
+      tags: [links]
+      summary: Listar links del comercio
+      description: 'Permiso `links:read` (todos los roles).'
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LinkStatus' } }
+      responses:
+        '200': { description: Links, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/PaymentLink' } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/payment-links/{id}:
+    get:
+      tags: [links]
+      summary: Ver un link
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: Link, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentLink' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/payment-links/{id}/history:
+    get:
+      tags: [links]
+      summary: Historial de estados del link (solo inserción)
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: Cambios en orden cronológico
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        linkId: { type: string, format: uuid }
+                        from: { oneOf: [{ $ref: '#/components/schemas/LinkStatus' }, { type: 'null' }] }
+                        to: { $ref: '#/components/schemas/LinkStatus' }
+                        changedBy: { type: string }
+                        reason: { type: string, examples: [created, paid, cancelled, expired] }
+                        requestId: { type: string }
+                        changedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/payment-links/{id}/cancel:
+    post:
+      tags: [links]
+      summary: Cancelar un link (idempotente)
+      description: 'Permiso `links:cancel` (gerente). Repetirlo devuelve 200 con el mismo estado.'
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: Link CANCELLED, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentLink' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /v1/payments:
+    post:
+      tags: [payments]
+      summary: Cobrar (idempotente por Idempotency-Key)
+      description: |
+        Permiso `payments:create` (api_client, gerente).
+        Misma llave + mismo cuerpo = misma respuesta sin segundo cargo. Misma llave + otro cuerpo = 422.
+        Timeout o 5xx del adquirente = 202 PENDING_REVERSAL (se agenda un reverso).
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' }
+        - { name: traceparent, in: header, required: false, description: W3C Trace Context; se propaga al evento de Kafka, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CreatePayment' } } }
+      responses:
+        '201': { description: APPROVED o DECLINED (el rechazo es resultado de negocio), content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '202': { description: PENDING_REVERSAL, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '502': { $ref: '#/components/responses/AcquirerUnavailable' }
+    get:
+      tags: [payments]
+      summary: Listar cobros del comercio
+      parameters: [{ $ref: '#/components/parameters/limit' }]
+      responses:
+        '200': { description: Cobros, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Payment' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /v1/payments/{id}:
+    get:
+      tags: [payments]
+      summary: Ver un cobro (nunca incluye datos de tarjeta)
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: Cobro, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /v1/payments/{id}/cancel:
+    post:
+      tags: [payments]
+      summary: Cancelar un cobro aprobado (void, idempotente)
+      description: 'Permiso `payments:cancel` (gerente). El worker de settlement registra un DEBIT.'
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: Cobro CANCELLED, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/AcquirerUnavailable' }
+
+  /v1/audit-logs:
+    get:
+      tags: [audit]
+      summary: Bitácora de auditoría del comercio
+      description: 'Permiso `audit:read` (auditor, gerente).'
+      parameters: [{ $ref: '#/components/parameters/limit' }]
+      responses:
+        '200':
+          description: Entradas, más recientes primero
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        actorId: { type: string }
+                        actorRoles: { type: array, items: { type: string } }
+                        action: { type: string, examples: [payment.created, payment.cancelled, payment_link.created] }
+                        resourceType: { type: string }
+                        resourceId: { type: string }
+                        requestId: { type: string }
+                        details: { type: object }
+                        createdAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'RS256. Claims: sub, merchant_id, roles (colaborador | auditor | gerente | api_client), iss, aud, exp.'
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  schemas:
+    Currency: { type: string, enum: [MXN, USD], description: ISO 4217 }
+    AmountMinor: { type: integer, minimum: 1, maximum: 1000000000, description: 'Centavos: 15000 = 150.00' }
+    LinkStatus: { type: string, enum: [ACTIVE, PAID, EXPIRED, CANCELLED] }
+    PaymentStatus: { type: string, enum: [PENDING, APPROVED, DECLINED, PENDING_REVERSAL, REVERSED, REVERSAL_FAILED, CANCELLED] }
+    CreatePaymentLink:
+      type: object
+      additionalProperties: false
+      required: [amount, currency, description, expiresInMinutes]
+      properties:
+        amount: { $ref: '#/components/schemas/AmountMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        description: { type: string, minLength: 1, maxLength: 140 }
+        expiresInMinutes: { type: integer, minimum: 5, maximum: 43200 }
+        additionalInfo: { type: object, description: Datos libres del comercio. Nunca datos de tarjeta }
+        customer:
+          type: object
+          additionalProperties: false
+          properties:
+            email: { type: string, format: email, maxLength: 254 }
+            telephone: { type: string, pattern: '^\+[1-9][0-9]{7,14}$', description: E.164 }
+        dispatch:
+          type: object
+          additionalProperties: false
+          required: [channel, recipient]
+          properties:
+            channel: { type: string, enum: [SMS, EMAIL, WHATSAPP] }
+            recipient: { type: string, minLength: 3, maxLength: 254 }
+    PaymentLink:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        merchantId: { type: string }
+        url: { type: string, format: uri, description: Contiene un token aleatorio de 192 bits }
+        amount: { $ref: '#/components/schemas/AmountMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        description: { type: string }
+        status: { $ref: '#/components/schemas/LinkStatus' }
+        expiresAt: { type: string, format: date-time }
+        paidPaymentId: { type: [string, 'null'], format: uuid }
+        additionalInfo: { type: object }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+    CreatePayment:
+      type: object
+      additionalProperties: false
+      required: [merchantId, amount, currency, reference, cardToken]
+      properties:
+        merchantId: { type: string, pattern: '^[a-z0-9-]{1,40}$', description: Debe coincidir con el del token }
+        amount: { $ref: '#/components/schemas/AmountMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        reference: { type: string, pattern: '^[A-Za-z0-9._:-]{1,64}$' }
+        cardToken: { type: string, pattern: '^tok_[A-Za-z0-9_]{3,64}$', description: Token del procesador. Nunca PAN (PCI DSS) }
+        paymentLinkId: { type: string, format: uuid }
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        merchantId: { type: string }
+        paymentLinkId: { type: [string, 'null'], format: uuid }
+        amount: { $ref: '#/components/schemas/AmountMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        reference: { type: string }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        declineReason: { type: [string, 'null'], examples: [insufficient_funds] }
+        responseCode: { type: [string, 'null'], description: 'ISO 8583 campo 39 (00 aprobado, 51 fondos insuficientes)' }
+        authorizationCode: { type: [string, 'null'], description: ISO 8583 campo 38 }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error, message, requestId]
+      properties:
+        error: { type: string, examples: [BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, MERCHANT_MISMATCH, LINK_NOT_PAYABLE, IDEMPOTENCY_KEY_REUSED, RATE_LIMITED] }
+        message: { oneOf: [{ type: string }, { type: array, items: { type: string } }] }
+        requestId: { type: string }
+  responses:
+    BadRequest: { description: 'Validación, campo no permitido (pan, cvv…) o falta Idempotency-Key', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Token faltante, vencido o inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: 'Rol sin permiso, MERCHANT_MISMATCH o MERCHANT_NOT_ACTIVE', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: No existe o es de otro comercio, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: 'INVALID_STATE_TRANSITION, LINK_NOT_PAYABLE o IDEMPOTENCY_IN_PROGRESS', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: 'IDEMPOTENCY_KEY_REUSED o AMOUNT_MISMATCH', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    PayloadTooLarge: { description: Cuerpo mayor a 10 KB, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    RateLimited:
+      description: Más de RATE_LIMIT_PER_MIN peticiones por minuto del comercio
+      headers: { Retry-After: { schema: { type: integer } } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    AcquirerUnavailable: { description: El adquirente no está disponible (reintentar con la MISMA Idempotency-Key), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

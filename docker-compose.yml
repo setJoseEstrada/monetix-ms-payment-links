@@ -1,0 +1,71 @@
+name: monetix-ms-payment-links
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: monetix
+      POSTGRES_USER: monetix
+      POSTGRES_PASSWORD: monetix_local_only
+    ports: ["127.0.0.1:55432:5432"]   # solo esta máquina: no queda expuesto a la red local
+    volumes:
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monetix"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # Memoria acotada y LRU: Redis puede borrar llaves. Por eso NO es la garantía de idempotencia.
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.8.1
+    ports: ["127.0.0.1:59094:59094"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:59094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:59094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 5s
+      retries: 30
+
+  # Crea los tópicos explícitamente (auto-create está apagado a propósito).
+  kafka-init:
+    image: apache/kafka:3.8.1
+    depends_on:
+      kafka: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # payment.status-changed es de este servicio; la DLQ es del worker de settlement (consumidor).
+        for t in payment.status-changed settlement.payment.status-changed.DLQ; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t --partitions 3 --replication-factor 1
+        done
+
+  # Pruebas de estrés: `npm run load:smoke` (no se levanta con `docker compose up`).
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: ["load"]
+    volumes: ["./load:/scripts:ro"]
+    environment:
+      BASE_URL: http://host.docker.internal:3100
+      TOKEN: ${TOKEN:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]

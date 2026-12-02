@@ -1,0 +1,35 @@
+# Configuración NO sensible. Los secretos (contraseña de BD, llave del adquirente,
+# llave pública del JWT) NO van aquí: la app los lee de AWS Secrets Manager.
+# >>> Reemplaza todos los valores <...> <<<
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ms-payment-links-config
+  namespace: payments
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  HOST: "0.0.0.0"
+  SECRETS_PROVIDER: "aws"
+  AWS_REGION: "us-east-1"
+  AWS_SECRET_ID: "monetix/ms-payment-links/production"
+  DB_HOST: "<rds-proxy-endpoint>.proxy-xxxxxxxx.us-east-1.rds.amazonaws.com"
+  # Migraciones directo a RDS: pg_advisory_lock fijaría (pinning) la conexión en el proxy.
+  DB_MIGRATION_HOST: "<rds-instance>.xxxxxxxx.us-east-1.rds.amazonaws.com"
+  DB_PORT: "5432"
+  DB_NAME: "monetix"
+  DB_USER: "ms_payment_links_app"            # usuario de la app: solo DML en sus tablas
+  DB_MIGRATION_USER: "monetix_migrator"       # dueño del esquema: solo lo usa el modo migrate
+  DB_POOL_MAX: "20"
+  # false: migra el initContainer. Ponlo en "true" solo si decides migrar desde la app (plan B).
+  MIGRATIONS_ON_START: "false"
+  REDIS_URL: "rediss://<elasticache-endpoint>.cache.amazonaws.com:6379"
+  KAFKA_BROKERS: "b-1.<msk-cluster>.kafka.us-east-1.amazonaws.com:9098,b-2.<msk-cluster>.kafka.us-east-1.amazonaws.com:9098"
+  JWT_ISSUER: "https://cognito-idp.us-east-1.amazonaws.com/<user-pool-id>"
+  JWT_AUDIENCE: "ms-payment-links"
+  ACQUIRER_TIMEOUT_MS: "5000"
+  RATE_LIMIT_PER_MIN: "120"
+  JOBS_ENABLED: "true"
+  REVERSAL_MAX_ATTEMPTS: "5"
+  PAYMENT_LINK_BASE_URL: "https://pay.monetix.example/l"
+  LOG_LEVEL: "info"

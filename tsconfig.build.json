@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "include": ["src", "migrations"], "exclude": ["test", "scripts", "dist"] }
