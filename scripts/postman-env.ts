@@ -20,8 +20,8 @@ const ttl = get('--ttl', '8h') as any;
 const token = (role: string) => mintToken({ merchantId, roles: [role], expiresIn: ttl });
 
 const values: Array<{ key: string; value: string; type?: string }> = [
-  { key: 'baseUrl', value: `http://localhost:${process.env.PORT ?? 3100}` },
-  { key: 'settlementUrl', value: `http://localhost:${process.env.SETTLEMENT_PORT ?? 3101}` },
+  { key: 'baseUrl', value: `http://localhost:${process.env.MONETIX_API_PORT ?? process.env.PORT ?? 3100}` },
+  { key: 'settlementUrl', value: `http://localhost:${process.env.MONETIX_WORKER_PORT ?? 3101}` },
   { key: 'merchantId', value: merchantId },
   { key: 'tokenGerente', value: token('gerente'), type: 'secret' },
   { key: 'tokenApiClient', value: token('api_client'), type: 'secret' },
