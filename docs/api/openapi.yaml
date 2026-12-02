@@ -293,7 +293,7 @@ components:
         requestId: { type: string }
   responses:
     BadRequest: { description: 'Validación, campo no permitido (pan, cvv…) o falta Idempotency-Key', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
-    Unauthorized: { description: Token faltante, vencido o inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: 'Token faltante, vencido o inválido', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Forbidden: { description: 'Rol sin permiso, MERCHANT_MISMATCH o MERCHANT_NOT_ACTIVE', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     NotFound: { description: No existe o es de otro comercio, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
     Conflict: { description: 'INVALID_STATE_TRANSITION, LINK_NOT_PAYABLE o IDEMPOTENCY_IN_PROGRESS', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
