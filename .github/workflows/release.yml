@@ -3,7 +3,7 @@
 #
 #   1. OIDC → credenciales temporales de AWS (sin access keys guardadas)
 #   2. build + push a ECR con etiqueta = commit (inmutable)
-#   3. PR en monetix-platform-deploy: apps/payment-links/overlays/<ambiente> → newTag = commit
+#   3. PR en monetix-platform-deploy: apps/payment-links/overlays/production → newTag = commit
 #
 # Variables (Settings → Variables): AWS_REGION, AWS_ACCOUNT_ID, AWS_RELEASE_ROLE_ARN (solo push a ECR).
 # Secreto: PLATFORM_DEPLOY_TOKEN (GitHub App o token fine-grained con permiso SOLO para abrir PRs
@@ -15,19 +15,13 @@ name: release
 
 on:
   workflow_dispatch:
-    inputs:
-      environment:
-        description: Ambiente al que se propone la versión
-        type: choice
-        options: [qa, production]
-        default: qa
 
 permissions:
   id-token: write   # token OIDC para AWS
   contents: read
 
 concurrency:
-  group: release-${{ inputs.environment }}
+  group: release-production
   cancel-in-progress: false
 
 jobs:
@@ -35,7 +29,7 @@ jobs:
     if: ${{ vars.AWS_RELEASE_ROLE_ARN != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.environment }}   # production puede exigir aprobación manual
+    environment: production   # aprobación manual configurada en GitHub
     env:
       IMAGE: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/ms-payment-links
       TAG: ${{ github.sha }}
@@ -61,10 +55,10 @@ jobs:
         run: |
           gh repo clone setJoseEstrada/monetix-platform-deploy platform -- --depth 1
           cd platform
-          git switch -c "release/payment-links-${{ inputs.environment }}-${TAG::7}"
-          (cd "apps/payment-links/overlays/${{ inputs.environment }}" && kustomize edit set image "ms-payment-links=$IMAGE:$TAG")
+          git switch -c "release/payment-links-production-${TAG::7}"
+          (cd "apps/payment-links/overlays/production" && kustomize edit set image "ms-payment-links=$IMAGE:$TAG")
           git -c user.name="release-bot" -c user.email="release-bot@users.noreply.github.com" \
-            commit -am "payment-links ${{ inputs.environment }}: ${TAG::7}"
+            commit -am "payment-links production: ${TAG::7}"
           git push -u origin HEAD
-          gh pr create --base main --title "Desplegar payment-links ${TAG::7} en ${{ inputs.environment }}" \
+          gh pr create --base main --title "Desplegar payment-links ${TAG::7} en production" \
             --body "Imagen $IMAGE:$TAG (CI verde en monetix-ms-payment-links@${TAG::7}). Al hacer merge, Argo CD la despliega."
