@@ -16,7 +16,7 @@ El repo de la API es **exclusivo de la API**. Cómo y dónde corre lo declara el
 ```
 feature/* ─► develop ─► PR a main ──► ci.yml: tipos · unitarias · e2e · Newman · OpenAPI · Gitleaks · Trivy
 merge a main
-release.yml (a mano, por ambiente)          monetix-platform-deploy               EKS
+release.yml (a mano)          monetix-platform-deploy               EKS
   OIDC → push a ECR (tag = commit) ──► PR: newTag = commit ──► CI: kustomize + kubeconform
                                          aprobación y merge a main ──► Argo CD sincroniza
                                                                         pod: initContainer migrate → api
@@ -40,7 +40,7 @@ release.yml (a mano, por ambiente)          monetix-platform-deploy             
 | Variable | `AWS_ACCOUNT_ID` | `123456789012` |
 | Variable | `AWS_RELEASE_ROLE_ARN` | `arn:aws:iam::123456789012:role/github-release-ms-payment-links` (solo push a ECR) |
 | Secreto | `PLATFORM_DEPLOY_TOKEN` | GitHub App o token fine-grained que **solo abre PRs** en el repo de despliegue |
-| Environment | `qa`, `production` | `production` con aprobación manual |
+| Environment | `production` | Con aprobación manual |
 
 Ninguna llave de AWS se guarda en GitHub: OIDC entrega credenciales temporales por ejecución.
 
