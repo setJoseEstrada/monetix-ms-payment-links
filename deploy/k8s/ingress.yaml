@@ -1,0 +1,29 @@
+# ALB público con TLS (ACM) y WAF. Requiere AWS Load Balancer Controller en el clúster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ms-payment-links
+  namespace: payments
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    # Mismo ALB para todos los servicios de pagos (monetix-worker-settlement agrega /v1/merchants/me).
+    alb.ingress.kubernetes.io/group.name: monetix-payments
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-east-1:<AWS_ACCOUNT_ID>:certificate/<cert-id>
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:us-east-1:<AWS_ACCOUNT_ID>:regional/webacl/<waf-name>/<waf-id>
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+spec:
+  ingressClassName: alb
+  rules:
+    - host: api.payments.monetix.example
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend: { service: { name: ms-payment-links-api, port: { name: http } } }
+          - path: /health
+            pathType: Exact
+            backend: { service: { name: ms-payment-links-api, port: { name: http } } }

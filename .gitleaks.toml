@@ -1,0 +1,12 @@
+# Gitleaks: reglas por defecto + excepciones EXPLÍCITAS y revisadas.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores de ejemplo que no son secretos"
+regexes = [
+  # JWT de prueba con alg "none" y SIN firma (caso negativo de la colección de Postman).
+  '''eyJhbGciOiJub25lIn0\.eyJtZXJjaGFudF9pZCI6Im0tNDIifQ\.''',
+  # Contraseñas de los contenedores LOCALES de docker compose (sufijo _local_only).
+  '''[a-z_]+_local_only''',
+]

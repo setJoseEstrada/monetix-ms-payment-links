@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-payment-links-api
+  namespace: payments
+  labels: { app: ms-payment-links, component: api }
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # nunca baja capacidad durante el deploy
+  selector:
+    matchLabels: { app: ms-payment-links, component: api }
+  template:
+    metadata:
+      labels: { app: ms-payment-links, component: api }
+    spec:
+      serviceAccountName: ms-payment-links
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      # Se reparte en 3 zonas: si cae una AZ siguen dos réplicas.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: ms-payment-links, component: api } }
+
+      # ---- MIGRACIÓN AL ARRANCAR EL POD ----
+      # Corre ANTES que la API. Si falla, el pod no arranca y el rollout se detiene
+      # (las réplicas viejas siguen sirviendo). El advisory lock evita choques entre réplicas.
+      # Se conecta como DB_MIGRATION_USER y lee su contraseña de AWS_MIGRATION_SECRET_ID.
+      # Compromiso: comparte ServiceAccount con la API, así que el rol del pod puede leer
+      # ese secreto. Para separación total usa job-migrate.yaml (ServiceAccount propia).
+      initContainers:
+        - name: migrate
+          image: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/ms-payment-links:IMAGE_TAG
+          args: ["migrate"]
+          envFrom: [{ configMapRef: { name: ms-payment-links-config } }]
+          env:
+            - { name: AWS_MIGRATION_SECRET_ID, value: "monetix/ms-payment-links/production/migrator" }
+          securityContext: &secctx
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+
+      containers:
+        - name: api
+          image: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/ms-payment-links:IMAGE_TAG
+          args: ["api"]
+          ports: [{ name: http, containerPort: 3000 }]
+          envFrom: [{ configMapRef: { name: ms-payment-links-config } }]
+          securityContext: *secctx
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+            failureThreshold: 20
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }   # deja que el ALB saque el pod antes del SIGTERM

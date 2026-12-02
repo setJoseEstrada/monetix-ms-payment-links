@@ -1,0 +1,88 @@
+# CI: corre en cada pull request y en main. BORRADOR con valores ficticios.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint:types
+
+      - name: Pruebas unitarias
+        run: npm run test:unit
+
+      - name: Levantar PostgreSQL, Redis y Kafka (mismo docker-compose que en local)
+        run: |
+          docker compose up -d --wait postgres redis kafka
+          docker compose run --rm kafka-init
+
+      - name: Pruebas e2e
+        run: |
+          npm run keys:generate
+          npm run test:e2e
+
+      - name: Contrato OpenAPI válido
+        run: npx --yes @redocly/cli@1.25.11 lint docs/api/openapi.yaml
+
+      # La colección de Postman como prueba de humo contra la API real (los mismos 29 casos que se usan a mano).
+      # Las carpetas 0 y 3 tocan el worker de settlement (otro repo): se prueban en su CI.
+      - name: Colección de Postman con Newman
+        run: |
+          cp .env.desarrollo .env
+          npm run start:api > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:3100/health && break; sleep 2; done
+          npm run -s postman:env
+          npx --yes newman@6.2.1 run postman/monetix-ms-payment-links.postman_collection.json \
+            -e postman/local.postman_environment.json \
+            --folder "1 · Links de pago (gerente)" --folder "2 · Cobros (api_client)" --folder "4 · Seguridad (deben fallar)"
+
+      - name: Logs de infraestructura si algo falla
+        if: failure()
+        run: |
+          docker compose logs --tail=200
+          cat api.log 2>/dev/null | tail -100
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Falla el PR si alguien sube una llave (como el sk_live del proveedor en la Parte B).
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    needs: [test, secrets-scan]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t ms-payment-links:${{ github.sha }} .
+      - name: Escanear vulnerabilidades (falla con CRITICAL/HIGH corregibles)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ms-payment-links:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"

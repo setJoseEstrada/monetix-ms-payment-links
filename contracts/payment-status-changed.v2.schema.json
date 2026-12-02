@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.monetix.example/events/payment.status-changed/v2.json",
+  "title": "payment.status-changed v2",
+  "description": "Cambio de estado de un cobro. Productor: monetix-ms-payment-links. Key del mensaje = paymentId. Header traceparent (W3C). Copia idéntica en el productor y en cada consumidor; las pruebas de contrato de ambos lados validan contra este archivo.",
+  "type": "object",
+  "required": ["eventId", "eventType", "schemaVersion", "paymentId", "merchantId", "status", "amount", "currency", "feeBps", "occurredAt"],
+  "additionalProperties": true,
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "Único por evento. Llave de deduplicación del consumidor." },
+    "eventType": { "const": "payment.status-changed" },
+    "schemaVersion": { "const": 2 },
+    "paymentId": { "type": "string", "format": "uuid" },
+    "merchantId": { "type": "string", "pattern": "^[a-z0-9-]{1,40}$" },
+    "status": { "enum": ["APPROVED", "DECLINED", "REVERSED", "CANCELLED"] },
+    "amount": { "type": "integer", "minimum": 1, "maximum": 1000000000, "description": "Bruto en unidades menores (centavos)." },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217." },
+    "feeBps": { "type": "integer", "minimum": 0, "maximum": 10000, "description": "Comisión pactada en puntos base, congelada al crear el cobro." },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}
