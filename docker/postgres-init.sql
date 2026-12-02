@@ -1,7 +1,7 @@
 -- =====================================================================
 -- SOLO DESARROLLO LOCAL. Crea los usuarios (roles) de la base con contraseñas
 -- de ejemplo. En AWS los crea infraestructura (Terraform/DBA) y las contraseñas
--- viven en Secrets Manager. Ver deploy/db/create-roles.sql.
+-- viven en Secrets Manager. Ver db/payment-links/create-roles.sql en monetix-platform-deploy.
 -- =====================================================================
 
 -- Dueño del esquema: el ÚNICO que puede crear/alterar tablas. Lo usa `migrate`.

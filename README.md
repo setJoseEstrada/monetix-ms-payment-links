@@ -83,7 +83,7 @@ En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.
 
 | Si pasa esto | Haz esto |
 |---|---|
-| `port is already allocated` | Otro programa usa 55432, 56379, 59094, 3100 o 3101. Ciérralo o cambia el puerto en `docker-compose.yml` y `.env` |
+| `port is already allocated` | Otro programa usa ese puerto. Cámbialo con su variable `MONETIX_*` (sección 1, *Puertos*); no hay que editar archivos |
 | `--profile app` falla en `worker` con *path not found* | Clona `monetix-worker-settlement` en la MISMA carpeta que este repo |
 | `docker: command not found` o error de conexión | Abre Docker Desktop y espera a *Engine running* |
 | Windows: `cp` no copia con `*` | En PowerShell: `Copy-Item ..\monetix-ms-payment-links\keys\*.pem keys\` |
@@ -109,12 +109,32 @@ npm run start:api            # API de pagos en :3100 (MIGRATIONS_ON_START=true �
 # Settlement (saldo) es otro repo: clónalo junto a este (../monetix-worker-settlement) y sigue su README
 ```
 
-**Sobre los puertos:**
-- El número de puerto no da ni quita seguridad. Lo que importa es en qué interfaz escucha y quién puede llegar.
-- En `docker-compose.yml` todos están publicados en **`127.0.0.1`**: solo esta máquina los ve, no la red Wi-Fi.
-- Las contraseñas del compose son locales (`monetix_local_only`) y no existen en ningún otro ambiente.
-- Los números altos (55432…) solo evitan chocar con otro Postgres o Redis que ya tengas en 5432 o 6379.
-- En EKS no se publica ningún puerto: la API escucha en 3000 dentro del pod y solo el ALB con TLS y WAF es público. RDS, Redis y MSK quedan en subredes privadas.
+### Puertos
+
+Todos se publican **solo en `127.0.0.1`** (nadie de la red los ve) y **se pueden cambiar** si ya están ocupados:
+
+| Servicio | Puerto por defecto | Variable | Por qué ese número |
+|---|---|---|---|
+| PostgreSQL (payments) | 55432 | `MONETIX_PG_PORT` | Estándar 5432 con prefijo 5: no choca con un Postgres ya instalado |
+| Redis | 56379 | `MONETIX_REDIS_PORT` | Estándar 6379 con prefijo 5 |
+| Kafka | 59094 | `MONETIX_KAFKA_PORT` | 9092/9094 con prefijo 5 |
+| API | 3100 | `MONETIX_API_PORT` | 3000 lo usan casi todos los proyectos Node |
+| Worker | 3101 | `MONETIX_WORKER_PORT` | Junto a la API |
+| PostgreSQL (worker) | 55433 | `MONETIX_SETTLEMENT_PG_PORT` (en su repo) | Junto al de payments |
+
+**Si un puerto está ocupado** (`port is already allocated`):
+
+```bash
+# Opción A (todo en Docker): basta la variable. En PowerShell: $env:MONETIX_API_PORT="3200"
+MONETIX_API_PORT=3200 MONETIX_PG_PORT=15432 docker compose --profile app up -d --build --wait
+MONETIX_API_PORT=3200 npm run postman:env      # la colección apunta al puerto nuevo
+```
+
+- Para no repetirlas, agrégalas a `.env` (Docker Compose lee ese archivo solo).
+- **Opción B (Node):** además cambia el mismo número en `.env` (`PORT`, `DB_PORT`, `REDIS_URL`, `KAFKA_BROKERS`).
+- **Pruebas:** `npm test` también lee `MONETIX_PG_PORT`, `MONETIX_REDIS_PORT` y `MONETIX_KAFKA_PORT`.
+
+**Seguridad:** el número de puerto no da ni quita seguridad; lo que importa es en qué interfaz escucha. Las contraseñas del compose son locales (`*_local_only`). En EKS no se publica ningún puerto: la API escucha dentro del pod y solo el ALB con TLS y WAF es público; RDS, Redis y MSK quedan en subredes privadas.
 
 **Migraciones:**
 - `MIGRATIONS_ON_START=true` (local) hace que la app migre al arrancar.
