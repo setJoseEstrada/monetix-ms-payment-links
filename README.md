@@ -74,6 +74,7 @@ npm start                # http://localhost:3101/health
 
 ```bash
 npm install              # si usaste la opción A y aún no lo corriste
+cp .env.desarrollo .env  # si aún no existe: postman:env lo lee (sin él falla con ".env: not found")
 npm run postman:env      # genera tokens de cada rol en postman/local.postman_environment.json
 ```
 
@@ -85,7 +86,8 @@ En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.
 
 | Si pasa esto | Haz esto |
 |---|---|
-| `port is already allocated` | Otro programa usa ese puerto. Cámbialo con su variable `MONETIX_*` (sección 1, *Puertos*); no hay que editar archivos |
+| `port is already allocated` | Otro programa usa ese puerto. Agrega su variable `MONETIX_*` al `.env` (p. ej. `MONETIX_API_PORT=3200`) y repite el comando (sección 1, *Puertos*) |
+| `node: .env: not found` | Falta el `.env`: `cp .env.desarrollo .env` (en PowerShell también funciona `cp`) |
 | `--profile app` falla en `worker` con *path not found* | Clona `monetix-worker-settlement` en la MISMA carpeta que este repo |
 | `docker: command not found` o error de conexión | Abre Docker Desktop y espera a *Engine running* |
 | Windows: `cp` no copia con `*` | En PowerShell: `Copy-Item ..\monetix-ms-payment-links\keys\*.pem keys\` |
@@ -128,13 +130,27 @@ Todos se publican **solo en `127.0.0.1`** (nadie de la red los ve) y **se pueden
 
 **Si un puerto está ocupado** (`port is already allocated`):
 
+Lo más simple: agrega la variable al final del archivo `.env` de `monetix-ms-payment-links` (créalo con `cp .env.desarrollo .env` si no existe). Docker Compose y `npm run postman:env` lo leen solos, así que el puerto nuevo aplica a los dos:
+
 ```bash
-# Opción A (todo en Docker): basta la variable. En PowerShell: $env:MONETIX_API_PORT="3200"
-MONETIX_API_PORT=3200 MONETIX_PG_PORT=15432 docker compose --profile app up -d --build --wait
-MONETIX_API_PORT=3200 npm run postman:env      # la colección apunta al puerto nuevo
+# .env (al final)
+MONETIX_API_PORT=3200
 ```
 
-- Para no repetirlas, agrégalas a `.env` (Docker Compose lee ese archivo solo).
+```bash
+docker compose --profile app up -d --build --wait   # la API queda en http://localhost:3200
+npm run postman:env                                 # el environment apunta a 3200
+```
+
+También puedes ponerla solo para un comando (no se guarda; hay que repetirla en cada uno):
+
+```bash
+# macOS / Linux (bash, zsh)
+MONETIX_API_PORT=3200 docker compose --profile app up -d --build --wait
+# Windows PowerShell (vale para esa ventana)
+$env:MONETIX_API_PORT="3200"; docker compose --profile app up -d --build --wait
+```
+
 - **Opción B (Node):** además cambia el mismo número en `.env` (`PORT`, `DB_PORT`, `REDIS_URL`, `KAFKA_BROKERS`).
 - **Pruebas:** `npm test` también lee `MONETIX_PG_PORT`, `MONETIX_REDIS_PORT` y `MONETIX_KAFKA_PORT`.
 
