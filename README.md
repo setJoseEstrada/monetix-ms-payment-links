@@ -36,7 +36,7 @@ docker compose --profile app up -d --build --wait
 ```
 
 - La primera vez tarda unos minutos (construye las dos imágenes).
-- Crea solo las llaves del JWT local en `./keys`, migra las dos bases y crea los tópicos.
+- Crea solo las llaves del JWT local en `./keys` (hace lo mismo que `npm run keys:generate`, no lo corras tú), migra las dos bases y crea los tópicos.
 - Comprueba: http://localhost:3100/health y http://localhost:3101/health → `{"status":"ok"}`.
 - Logs: `docker compose logs -f api worker` · Apagar: `docker compose --profile app down` (agrega `-v` para borrar los datos).
 
@@ -48,7 +48,7 @@ API de pagos (terminal 1; los comandos son iguales en PowerShell y en bash):
 cd monetix-ms-payment-links
 npm install
 cp .env.desarrollo .env
-npm run keys:generate
+npm run keys:generate    # OBLIGATORIO la 1.ª vez: crea las llaves del JWT en ./keys (sin esto no hay tokens)
 docker compose up -d --wait postgres redis kafka
 docker compose run --rm kafka-init
 npm test                 # 144 pruebas (unitarias + e2e con PostgreSQL, Redis y Kafka reales)
@@ -77,6 +77,8 @@ npm install              # si usaste la opción A y aún no lo corriste
 npm run postman:env      # genera tokens de cada rol en postman/local.postman_environment.json
 ```
 
+> **Los tokens se firman con la llave de `./keys`.** Por eso `npm run keys:generate` va **antes** que `npm run postman:env` (en la opción A ya lo hizo Docker). Si ves `ENOENT ... keys/jwt-private.pem`, te faltó ese paso.
+
 En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.json` y `postman/local.postman_environment.json` → selecciona el environment **monetix local (m-42)** → clic derecho en la colección → **Run collection**. Son 29 peticiones con sus pruebas; la guía completa está en [`postman/README.md`](postman/README.md) y la referencia de la API en [`docs/api/README.md`](docs/api/README.md).
 
 **5. Qué revisar después:** el código y sus decisiones (secciones 2 y 3), la revisión del código del proveedor en [`REVIEW.md`](REVIEW.md) y las respuestas escritas (sección 5).
@@ -87,6 +89,8 @@ En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.
 | `--profile app` falla en `worker` con *path not found* | Clona `monetix-worker-settlement` en la MISMA carpeta que este repo |
 | `docker: command not found` o error de conexión | Abre Docker Desktop y espera a *Engine running* |
 | Windows: `cp` no copia con `*` | En PowerShell: `Copy-Item ..\monetix-ms-payment-links\keys\*.pem keys\` |
+| `ENOENT: no such file or directory ... keys/jwt-private.pem` | Faltan las llaves del JWT: `npm run keys:generate` y repite el comando |
+| 401 en todo después de regenerar las llaves | La API sigue con la llave pública vieja: reiníciala (`npm run start:api` o `docker compose --profile app restart api`) y vuelve a correr `npm run postman:env` |
 | 401 en Postman | Los tokens duran 8 h: vuelve a correr `npm run postman:env` e importa de nuevo el environment |
 
 ## 1. Cómo correrlo
@@ -103,7 +107,7 @@ En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.
 ```bash
 npm install
 cp .env.desarrollo .env      # ejemplo local (también hay .env.qa y .env.produccion de referencia)
-npm run keys:generate        # par RSA para JWT en ./keys (ignorado por git)
+npm run keys:generate        # OBLIGATORIO la 1.ª vez: par RSA para JWT en ./keys (ignorado por git); sin él no se pueden firmar tokens
 docker compose up -d         # PostgreSQL :55432 · Redis :56379 · Kafka :59094 (+ crea los tópicos)
 npm run start:api            # API de pagos en :3100 (MIGRATIONS_ON_START=true → migra al arrancar)
 # Settlement (saldo) es otro repo: clónalo junto a este (../monetix-worker-settlement) y sigue su README
