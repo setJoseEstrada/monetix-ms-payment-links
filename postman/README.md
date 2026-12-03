@@ -13,7 +13,14 @@ Cómo probar la API desde Postman en tu máquina. **Primero se genera el token y
 
 ## 1. Levanta el servicio
 
-Desde la raíz del proyecto (la primera vez, ver `README.md` para `npm install` y `npm run keys:generate`):
+Desde la raíz del proyecto. **La primera vez** (con la opción Docker `--profile app` las llaves ya se crearon solas):
+
+```bash
+npm install
+npm run keys:generate       # crea keys/jwt-private.pem (firma los tokens) y keys/jwt-public.pem (la API valida)
+```
+
+Luego:
 
 ```bash
 docker compose up -d --wait postgres redis kafka
@@ -26,7 +33,7 @@ Comprueba: abre http://localhost:3100/health en el navegador → `{"status":"ok"
 
 ## 2. Genera los tokens (paso obligatorio)
 
-Todas las rutas, salvo `/health`, piden un **JWT** en el header `Authorization: Bearer <token>`. En producción lo emite el proveedor de identidad; en local lo firmas tú con la llave de `keys/`.
+Todas las rutas, salvo `/health`, piden un **JWT** en el header `Authorization: Bearer <token>`. En producción lo emite el proveedor de identidad; en local lo firmas tú con la llave de `keys/`. **Requisito:** haber corrido `npm run keys:generate` (paso 1); si no, el comando falla con `ENOENT ... keys/jwt-private.pem`.
 
 ### Opción A · Todos los roles de una vez (recomendada)
 
