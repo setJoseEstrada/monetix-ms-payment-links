@@ -96,7 +96,8 @@ services:
         const fs=require('fs'),{generateKeyPairSync}=require('crypto');
         if(fs.existsSync('keys/jwt-private.pem')){console.log('llaves ya existen');process.exit(0)}
         const k=generateKeyPairSync('rsa',{modulusLength:2048,publicKeyEncoding:{type:'spki',format:'pem'},privateKeyEncoding:{type:'pkcs8',format:'pem'}});
-        fs.writeFileSync('keys/jwt-private.pem',k.privateKey,{mode:0o644}); // llave SOLO local; legible para el usuario del host (el contenedor corre como root)fs.writeFileSync('keys/jwt-public.pem',k.publicKey);console.log('llaves creadas en ./keys');
+        fs.writeFileSync('keys/jwt-private.pem',k.privateKey,{mode:0o644}); // llave SOLO local; legible para el usuario del host (el contenedor corre como root)
+        fs.writeFileSync('keys/jwt-public.pem',k.publicKey);console.log('llaves creadas en ./keys');
 
   api:
     profiles: ["app"]

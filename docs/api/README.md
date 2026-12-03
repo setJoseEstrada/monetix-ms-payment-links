@@ -19,10 +19,11 @@ La API **no tiene endpoint de login** a propósito. Quien autentica es un **prov
 
 ### En local, el "login" es generar el token
 
-No hay IdP en local; el token se firma con la llave de `keys/`:
+No hay IdP (proveedor de identidad: Cognito, Auth0, Okta…) en local. Lo simulamos con un par de llaves RSA en `keys/`: la **privada** firma los tokens (papel del IdP) y la **pública** la usa la API para validarlos (RS256).
 
 ```bash
 cd monetix-ms-payment-links
+npm run keys:generate                                       # 1.ª vez: crea keys/jwt-private.pem y keys/jwt-public.pem (con Docker --profile app ya existen)
 npm run postman:env                                         # todos los roles → environment de Postman
 npm run -s token -- --merchant m-42 --roles gerente --ttl 8h  # uno solo, para copiar y pegar
 ```
@@ -414,7 +415,7 @@ Import → `postman/monetix-ms-payment-links.postman_collection.json` y el envir
 
 ### 6.3 Orden de uso
 
-1. Levanta la API (`npm run start:api`) y el worker (`cd ../monetix-worker-settlement && npm start`).
+1. Levanta la API (`npm run start:api`) y el worker (`cd ../monetix-worker-settlement && npm start`). La primera vez, antes: `npm run keys:generate`.
 2. **Genera los tokens** (`npm run postman:env`) e importa el environment. Sin esto todo responde 401.
 3. Corre las carpetas en orden: **0 Salud → 1 Links → 2 Cobros → 3 Saldo y bitácora → 4 Seguridad**. Cada petición guarda ids (`linkId`, `paymentId`) que usan las siguientes, y trae pruebas que validan el código esperado.
 4. O todo de una vez: clic derecho en la colección → **Run collection**.
