@@ -17,6 +17,7 @@ Desde la raíz del proyecto. **La primera vez** (con la opción Docker `--profil
 
 ```bash
 npm install
+cp .env.desarrollo .env     # postman:env y la API leen este archivo
 npm run keys:generate       # crea keys/jwt-private.pem (firma los tokens) y keys/jwt-public.pem (la API valida)
 ```
 
