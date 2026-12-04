@@ -4,7 +4,7 @@ import { MAINTENANCE, MaintenanceStore } from '../../src/payments/application/po
 import { ProcessReversalsUseCase } from '../../src/payments/application/process-reversals.use-case';
 import { auth, bootApi, db, newKey, paymentBody, resetState } from './helpers';
 
-/** Ciclo de vida del link: ACTIVE → PAID | EXPIRED | CANCELLED, con las carreras que importan. */
+/** Ciclo de vida del link: ACTIVE -> PAID | EXPIRED | CANCELLED, con las carreras que importan. */
 describe('Payment links (e2e)', () => {
   let app: INestApplication;
   let http: ReturnType<typeof request>;
@@ -24,7 +24,7 @@ describe('Payment links (e2e)', () => {
     http.post('/v1/payments').set('Authorization', client).set('Idempotency-Key', newKey()).send(paymentBody({ amount: 5000, paymentLinkId: linkId, ...over }));
   const getLink = (id: string) => http.get(`/v1/payment-links/${id}`).set('Authorization', auth(['colaborador'])).expect(200);
 
-  it('ACTIVE → PAID al aprobarse el cobro', async () => {
+  it('ACTIVE -> PAID al aprobarse el cobro', async () => {
     const link = await newLink();
     expect(link.status).toBe('ACTIVE');
     const p = (await payLink(link.id).expect(201)).body;
@@ -87,7 +87,7 @@ describe('Payment links (e2e)', () => {
     expect(await app.get<MaintenanceStore>(MAINTENANCE).expireLinks()).toBe(0);
   });
 
-  it('cancelar: ACTIVE → CANCELLED, idempotente, y ya no se puede pagar', async () => {
+  it('cancelar: ACTIVE -> CANCELLED, idempotente, y ya no se puede pagar', async () => {
     const link = await newLink();
     await http.post(`/v1/payment-links/${link.id}/cancel`).set('Authorization', gerente).expect(200);
     await http.post(`/v1/payment-links/${link.id}/cancel`).set('Authorization', gerente).expect(200);
@@ -117,13 +117,13 @@ describe('Payment links (e2e)', () => {
   describe('Tablas del modelo (historial, confirmación, envíos, cliente)', () => {
     const history = async (id: string) =>
       (await http.get(`/v1/payment-links/${id}/history`).set('Authorization', auth(['colaborador'])).expect(200)).body.items.map(
-        (h: any) => `${h.from ?? 'NULL'}→${h.to}`,
+        (h: any) => `${h.from ?? 'NULL'}->${h.to}`,
       );
 
     it('payment_link_status_history registra cada transición con quién la hizo', async () => {
       const link = await newLink();
       await payLink(link.id).expect(201);
-      expect(await history(link.id)).toEqual(['NULL→ACTIVE', 'ACTIVE→PAID']);
+      expect(await history(link.id)).toEqual(['NULL->ACTIVE', 'ACTIVE->PAID']);
       const res = await http.get(`/v1/payment-links/${link.id}/history`).set('Authorization', auth(['colaborador'])).expect(200);
       expect(res.body.items[0].changedBy).toBe('gerente@m-42');
       expect(res.body.items[1].changedBy).toBe('api_client@m-42');
@@ -132,7 +132,7 @@ describe('Payment links (e2e)', () => {
     it('cancelación y expiración también quedan en el historial (la expiración la firma el job)', async () => {
       const a = await newLink();
       await http.post(`/v1/payment-links/${a.id}/cancel`).set('Authorization', gerente).expect(200);
-      expect(await history(a.id)).toEqual(['NULL→ACTIVE', 'ACTIVE→CANCELLED']);
+      expect(await history(a.id)).toEqual(['NULL->ACTIVE', 'ACTIVE->CANCELLED']);
 
       const b = await newLink();
       await db(app).query(`UPDATE payment_link SET expire_date = now() - interval '1 second' WHERE payment_link_id = $1`, [b.id]);

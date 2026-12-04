@@ -7,7 +7,7 @@ const newPayment = () =>
   Payment.createPending({ id: 'p1', merchantId: 'm-42', paymentLinkId: null, providerId: 1, amount: Money.of(1000, 'MXN'), reference: 'r1', feeBps: 350, now });
 
 describe('Máquina de estados del cobro', () => {
-  it('PENDING → APPROVED → CANCELLED', () => {
+  it('PENDING -> APPROVED -> CANCELLED', () => {
     const p = newPayment();
     p.approve('acq_1');
     expect(p.status).toBe(PaymentStatus.APPROVED);
@@ -15,7 +15,7 @@ describe('Máquina de estados del cobro', () => {
     expect(p.status).toBe(PaymentStatus.CANCELLED);
   });
 
-  it('timeout: PENDING → PENDING_REVERSAL → REVERSED', () => {
+  it('timeout: PENDING -> PENDING_REVERSAL -> REVERSED', () => {
     const p = newPayment();
     p.markOutcomeUnknown('timeout');
     expect(p.status).toBe(PaymentStatus.PENDING_REVERSAL);
@@ -23,7 +23,7 @@ describe('Máquina de estados del cobro', () => {
     expect(p.status).toBe(PaymentStatus.REVERSED);
   });
 
-  it('se rinde después de N reversos fallidos → REVERSAL_FAILED', () => {
+  it('se rinde después de N reversos fallidos -> REVERSAL_FAILED', () => {
     const p = newPayment();
     p.markOutcomeUnknown('timeout');
     expect(p.reversalAttemptFailed('e', 3)).toBe('RETRY');

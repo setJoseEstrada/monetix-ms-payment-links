@@ -14,12 +14,12 @@ El repo de la API es **exclusivo de la API**. Cómo y dónde corre lo declara el
 ## 2. Flujo
 
 ```
-feature/* ─► develop ─► PR a main ──► ci.yml: tipos · unitarias · e2e · Newman · OpenAPI · Gitleaks · Trivy
+feature/* -> develop -> PR a main --> ci.yml: tipos · unitarias · e2e · Newman · OpenAPI · Gitleaks · Trivy
 merge a main
 release.yml (a mano)          monetix-platform-deploy               EKS
-  OIDC → push a ECR (tag = commit) ──► PR: newTag = commit ──► CI: kustomize + kubeconform
-                                         aprobación y merge a main ──► Argo CD sincroniza
-                                                                        pod: initContainer migrate → api
+  OIDC -> push a ECR (tag = commit) --> PR: newTag = commit --> CI: kustomize + kubeconform
+                                         aprobación y merge a main --> Argo CD sincroniza
+                                                                        pod: initContainer migrate -> api
 ```
 
 - **Desplegar = merge de un PR** en el repo de despliegue. **Rollback = `git revert`** de ese commit.

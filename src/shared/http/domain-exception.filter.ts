@@ -51,7 +51,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const error = (typeof body === 'object' && (body as { error?: string }).error) || httpCode(status);
       return res.status(status).json({ error: String(error).toUpperCase().replace(/ /g, '_'), message, requestId });
     }
-    // Errores 4xx de Express/body-parser (p. ej. cuerpo > 10 kb → 413, JSON mal formado → 400).
+    // Errores 4xx de Express/body-parser (p. ej. cuerpo > 10 kb -> 413, JSON mal formado -> 400).
     const status = (exception as { status?: unknown })?.status;
     if (typeof status === 'number' && status >= 400 && status < 500) {
       return res.status(status).json({ error: httpCode(status), message: 'Petición inválida', requestId });

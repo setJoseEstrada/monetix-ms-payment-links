@@ -13,8 +13,8 @@ Referencia de la API para quien la consume: cómo autenticarse, qué recibe y qu
 La API **no tiene endpoint de login** a propósito. Quien autentica es un **proveedor de identidad** (IdP: Cognito, Auth0, Entra ID…). El IdP emite un **JWT firmado con RS256** y la API solo lo **verifica** con la llave pública. Así la API nunca guarda contraseñas y no puede emitir tokens.
 
 ```
-1. Usuario/backend ──login──► IdP ──► JWT (firmado con la llave PRIVADA del IdP)
-2. Cliente ──Authorization: Bearer <JWT>──► API (verifica con la llave PÚBLICA)
+1. Usuario/backend --login--> IdP --> JWT (firmado con la llave PRIVADA del IdP)
+2. Cliente --Authorization: Bearer <JWT>--> API (verifica con la llave PÚBLICA)
 ```
 
 ### En local, el "login" es generar el token
@@ -24,7 +24,7 @@ No hay IdP (proveedor de identidad: Cognito, Auth0, Okta…) en local. Lo simula
 ```bash
 cd monetix-ms-payment-links
 npm run keys:generate                                       # 1.ª vez: crea keys/jwt-private.pem y keys/jwt-public.pem (con Docker --profile app ya existen)
-npm run postman:env                                         # todos los roles → environment de Postman
+npm run postman:env                                         # todos los roles -> environment de Postman
 npm run -s token -- --merchant m-42 --roles gerente --ttl 8h  # uno solo, para copiar y pegar
 ```
 
@@ -52,14 +52,14 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 
 | Permiso | colaborador | auditor | gerente | api_client |
 |---|:-:|:-:|:-:|:-:|
-| `links:read` ver links e historial | ✓ | ✓ | ✓ | ✓ |
-| `links:create` generar links | | | ✓ | |
-| `links:cancel` cancelar links | | | ✓ | |
-| `payments:read` ver cobros | ✓ | ✓ | ✓ | ✓ |
-| `payments:create` cobrar | | | ✓ | ✓ |
-| `payments:cancel` cancelar cobros | | | ✓ | |
-| `balance:read` ver saldo | | ✓ | ✓ | |
-| `audit:read` ver bitácora | | ✓ | ✓ | |
+| `links:read` ver links e historial | Sí | Sí | Sí | Sí |
+| `links:create` generar links | | | Sí | |
+| `links:cancel` cancelar links | | | Sí | |
+| `payments:read` ver cobros | Sí | Sí | Sí | Sí |
+| `payments:create` cobrar | | | Sí | Sí |
+| `payments:cancel` cancelar cobros | | | Sí | |
+| `balance:read` ver saldo | | Sí | Sí | |
+| `audit:read` ver bitácora | | Sí | Sí | |
 
 | Rol | Quién es | Limitaciones |
 |---|---|---|
@@ -82,8 +82,8 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 | Dinero | **Entero en centavos**: `15000` = $150.00. Nunca decimales |
 | Monedas | `MXN`, `USD` (ISO 4217) |
 | Fechas | ISO 8601 en UTC: `2026-12-01T23:54:25.161Z` |
-| Ids | UUID v4. Un id mal formado → 400 |
-| Campos extra | Cualquier campo no documentado → **400** (así la API no puede recibir datos de tarjeta por error) |
+| Ids | UUID v4. Un id mal formado -> 400 |
+| Campos extra | Cualquier campo no documentado -> **400** (así la API no puede recibir datos de tarjeta por error) |
 | Rate limit | 120 peticiones por minuto por comercio. Headers `X-RateLimit-Limit`, `X-RateLimit-Remaining` y, al rebasarlo, `Retry-After` |
 | Correlación | Cada respuesta trae `X-Request-Id`; si mandas uno, se respeta. Dalo al reportar un problema |
 
@@ -120,17 +120,17 @@ En errores de validación, `message` es una lista con cada campo que falló:
 
 | | |
 |---|---|
-| Permiso | `links:create` → **gerente** |
+| Permiso | `links:create` -> **gerente** |
 | Éxito | **201** con el link en estado `ACTIVE` |
 
 **Cuerpo:**
 
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|:-:|---|
-| `amount` | entero | ✓ | Centavos, de 1 a 1 000 000 000 |
-| `currency` | string | ✓ | `MXN` o `USD` |
-| `description` | string | ✓ | 1 a 140 caracteres |
-| `expiresInMinutes` | entero | ✓ | 5 a 43 200 (30 días) |
+| `amount` | entero | Sí | Centavos, de 1 a 1 000 000 000 |
+| `currency` | string | Sí | `MXN` o `USD` |
+| `description` | string | Sí | 1 a 140 caracteres |
+| `expiresInMinutes` | entero | Sí | 5 a 43 200 (30 días) |
 | `additionalInfo` | objeto | | Datos libres del comercio (número de pedido…). Sin datos de tarjeta |
 | `customer.email` | string | | Email válido, máx. 254 |
 | `customer.telephone` | string | | E.164: `+525512345678` |
@@ -177,7 +177,7 @@ En errores de validación, `message` es una lista con cada campo que falló:
 
 | | |
 |---|---|
-| Permiso | `links:read` → todos los roles |
+| Permiso | `links:read` -> todos los roles |
 | Query | `limit` entero 1–100 (default 20) · `status` opcional `ACTIVE`/`PAID`/`EXPIRED`/`CANCELLED` |
 | Respuesta | `200 { "items": [ <link>, ... ] }`, más recientes primero |
 | Errores | 400 query inválido · 401 · 429 |
@@ -210,7 +210,7 @@ En errores de validación, `message` es una lista con cada campo que falló:
 
 | | |
 |---|---|
-| Permiso | `links:cancel` → **gerente** |
+| Permiso | `links:cancel` -> **gerente** |
 | Cuerpo | Ninguno |
 | Respuesta | `200 <link>` con `status: CANCELLED`. **Idempotente:** cancelar uno ya cancelado devuelve 200 igual |
 | Errores | 401 · 403 · 404 · **409** si está `PAID` o `EXPIRED` |
@@ -221,18 +221,18 @@ En errores de validación, `message` es una lista con cada campo que falló:
 
 | | |
 |---|---|
-| Permiso | `payments:create` → **api_client**, gerente |
+| Permiso | `payments:create` -> **api_client**, gerente |
 | Header obligatorio | `Idempotency-Key`: 8 a 64 caracteres `A-Z a-z 0-9 _ -`. Recomendado: un UUID por operación |
 
 **Cuerpo:**
 
 | Campo | Tipo | Obligatorio | Regla |
 |---|---|:-:|---|
-| `merchantId` | string | ✓ | Debe ser **igual** al `merchant_id` del token, si no → 403 |
-| `amount` | entero | ✓ | Centavos, 1 a 1 000 000 000. Si paga un link, igual al monto del link |
-| `currency` | string | ✓ | `MXN` o `USD`. Si paga un link, igual a la del link |
-| `reference` | string | ✓ | 1 a 64, `A-Z a-z 0-9 . _ : -`. Tu referencia (número de pedido) |
-| `cardToken` | string | ✓ | `tok_` + 3 a 64 caracteres. **Token del procesador, nunca el número de tarjeta** |
+| `merchantId` | string | Sí | Debe ser **igual** al `merchant_id` del token, si no -> 403 |
+| `amount` | entero | Sí | Centavos, 1 a 1 000 000 000. Si paga un link, igual al monto del link |
+| `currency` | string | Sí | `MXN` o `USD`. Si paga un link, igual a la del link |
+| `reference` | string | Sí | 1 a 64, `A-Z a-z 0-9 . _ : -`. Tu referencia (número de pedido) |
+| `cardToken` | string | Sí | `tok_` + 3 a 64 caracteres. **Token del procesador, nunca el número de tarjeta** |
 | `paymentLinkId` | UUID | | Si el cobro paga un link |
 
 ```json
@@ -308,7 +308,7 @@ En errores de validación, `message` es una lista con cada campo que falló:
 
 | | |
 |---|---|
-| Permiso | `payments:read` → todos los roles |
+| Permiso | `payments:read` -> todos los roles |
 | Query | `limit` 1–100 (default 20) |
 | Respuesta | `200 { "items": [ <cobro>, ... ] }` |
 
@@ -326,7 +326,7 @@ Estados posibles: `PENDING`, `APPROVED`, `DECLINED`, `PENDING_REVERSAL`, `REVERS
 
 | | |
 |---|---|
-| Permiso | `payments:cancel` → **gerente** |
+| Permiso | `payments:cancel` -> **gerente** |
 | Cuerpo | Ninguno |
 | Respuesta | `200 <cobro>` con `status: CANCELLED`. Idempotente: repetirlo devuelve 200 igual |
 | Efecto | Anula la autorización ante el adquirente y publica el evento; settlement registra un `DEBIT` |
@@ -338,7 +338,7 @@ Estados posibles: `PENDING`, `APPROVED`, `DECLINED`, `PENDING_REVERSAL`, `REVERS
 
 | | |
 |---|---|
-| Permiso | `audit:read` → **auditor**, gerente |
+| Permiso | `audit:read` -> **auditor**, gerente |
 | Query | `limit` 1–100 |
 | Respuesta | `200 { "items": [...] }`, más recientes primero |
 
@@ -356,7 +356,7 @@ Este endpoint no es de este repositorio: lo sirve el worker de settlement, con s
 
 | | |
 |---|---|
-| Permiso | `balance:read` → **auditor**, gerente |
+| Permiso | `balance:read` -> **auditor**, gerente |
 | Respuesta | `200` saldo neto por moneda, ya descontada la comisión |
 | Ojo | Se actualiza **unos segundos después** del cobro, cuando llega el evento de Kafka (consistencia eventual) |
 
@@ -405,20 +405,20 @@ cd monetix-ms-payment-links
 npm run postman:env
 ```
 
-Importa `postman/local.postman_environment.json` (Import → arrastrar el archivo) y selecciónalo arriba a la derecha (**monetix local (m-42)**). El environment no se sube a la nube a propósito: contiene tokens.
+Importa `postman/local.postman_environment.json` (Import -> arrastrar el archivo) y selecciónalo arriba a la derecha (**monetix local (m-42)**). El environment no se sube a la nube a propósito: contiene tokens.
 
 > Las peticiones van a `localhost`. Desde **Postman web** necesitas el **Postman Desktop Agent** abierto (Postman lo pide la primera vez); con la app de escritorio funciona directo.
 
 ### 6.2 Sin conector
 
-Import → `postman/monetix-ms-payment-links.postman_collection.json` y el environment que generaste. Si no puedes correr el script, importa `postman/environments/local.example.postman_environment.json` (solo placeholders) y pega tus tokens.
+Import -> `postman/monetix-ms-payment-links.postman_collection.json` y el environment que generaste. Si no puedes correr el script, importa `postman/environments/local.example.postman_environment.json` (solo placeholders) y pega tus tokens.
 
 ### 6.3 Orden de uso
 
 1. Levanta la API (`npm run start:api`) y el worker (`cd ../monetix-worker-settlement && npm start`). La primera vez, antes: `npm run keys:generate`.
 2. **Genera los tokens** (`npm run postman:env`) e importa el environment. Sin esto todo responde 401.
-3. Corre las carpetas en orden: **0 Salud → 1 Links → 2 Cobros → 3 Saldo y bitácora → 4 Seguridad**. Cada petición guarda ids (`linkId`, `paymentId`) que usan las siguientes, y trae pruebas que validan el código esperado.
-4. O todo de una vez: clic derecho en la colección → **Run collection**.
+3. Corre las carpetas en orden: **0 Salud -> 1 Links -> 2 Cobros -> 3 Saldo y bitácora -> 4 Seguridad**. Cada petición guarda ids (`linkId`, `paymentId`) que usan las siguientes, y trae pruebas que validan el código esperado.
+4. O todo de una vez: clic derecho en la colección -> **Run collection**.
 
 ### 6.4 Variables
 

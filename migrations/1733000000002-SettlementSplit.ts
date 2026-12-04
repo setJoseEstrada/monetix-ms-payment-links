@@ -11,7 +11,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *     ni con una inyección SQL.
  *  4. Las tablas de settlement salen de esta base (fase "contract"). En un ambiente con datos,
  *     este paso va en un deploy POSTERIOR, cuando el worker ya consumió con su base nueva
- *     y se verificó que su saldo cuadra (expand → migrar → contract).
+ *     y se verificó que su saldo cuadra (expand -> migrar -> contract).
  */
 export class SettlementSplit1733000000002 implements MigrationInterface {
   name = 'SettlementSplit1733000000002';

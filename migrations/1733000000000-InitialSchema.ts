@@ -143,7 +143,7 @@ export class InitialSchema1733000000000 implements MigrationInterface {
       CREATE INDEX payment_link_by_merchant ON payment_link (merchant_id, created_at DESC);
       CREATE INDEX payment_link_to_expire ON payment_link (expire_date) WHERE status_code = 'ACTIVE';
 
-      -- Bitácora de cambios de estado del link (de → a, quién, por qué). Solo inserción.
+      -- Bitácora de cambios de estado del link (de -> a, quién, por qué). Solo inserción.
       CREATE TABLE payment_link_status_history (
         history_id          bigserial PRIMARY KEY,
         payment_link_id     uuid NOT NULL REFERENCES payment_link(payment_link_id),
