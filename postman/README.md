@@ -26,11 +26,11 @@ Luego:
 ```bash
 docker compose up -d --wait postgres redis kafka
 docker compose run --rm kafka-init
-npm run start:api           # terminal 1 → http://localhost:3100
-cd ../monetix-worker-settlement && npm start   # terminal 2 → http://localhost:3101 (ver su README)
+npm run start:api           # terminal 1 -> http://localhost:3100
+cd ../monetix-worker-settlement && npm start   # terminal 2 -> http://localhost:3101 (ver su README)
 ```
 
-Comprueba: abre http://localhost:3100/health en el navegador → `{"status":"ok"}`.
+Comprueba: abre http://localhost:3100/health en el navegador -> `{"status":"ok"}`.
 
 ## 2. Genera los tokens (paso obligatorio)
 
@@ -67,11 +67,11 @@ npm run postman:env -- --merchant m-77 --ttl 2h
 npm run -s token -- --merchant m-42 --roles gerente --ttl 8h
 ```
 
-Copia el texto que imprime (empieza con `eyJ...`) y pégalo en Postman, en la variable del rol que quieras (por ejemplo `tokenGerente`), o en la pestaña **Authorization → Bearer Token** de una petición.
+Copia el texto que imprime (empieza con `eyJ...`) y pégalo en Postman, en la variable del rol que quieras (por ejemplo `tokenGerente`), o en la pestaña **Authorization -> Bearer Token** de una petición.
 
 ## 3. Importa en Postman
 
-1. **Import** (arriba a la izquierda) → arrastra los dos archivos de esta carpeta.
+1. **Import** (arriba a la izquierda) -> arrastra los dos archivos de esta carpeta.
 2. Arriba a la derecha, en el selector de environments, elige **monetix local (m-42)**.
 3. Abre la colección **monetix-ms-payment-links**.
 
@@ -85,7 +85,7 @@ Cada petición ya trae su token correcto en **Authorization**, y sus pruebas gua
 |---|---|---|
 | **0 · Salud** | La API y settlement están arriba | ninguno |
 | **1 · Links de pago** | Crear, listar, ver, historial, pagar y cancelar un link | gerente (pagar: api_client) |
-| **2 · Cobros** | Aprobado, **mismo cobro repetido sin doble cargo**, llave reusada (422), rechazado, timeout → reverso, error del adquirente, cancelación | api_client (cancelar: gerente) |
+| **2 · Cobros** | Aprobado, **mismo cobro repetido sin doble cargo**, llave reusada (422), rechazado, timeout -> reverso, error del adquirente, cancelación | api_client (cancelar: gerente) |
 | **3 · Saldo y bitácora** | El saldo que abonó settlement y la bitácora de auditoría | auditor |
 | **4 · Seguridad** | Lo que **debe** fallar: sin token 401, rol sin permiso 403, otro comercio 403/404, datos de tarjeta 400, sin Idempotency-Key 400 | varios |
 

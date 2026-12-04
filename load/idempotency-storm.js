@@ -25,7 +25,7 @@ export default function () {
 
 export function handleSummary(data) {
   // Cada VU tiene su propia memoria, así que la prueba de "un solo cobro" se hace en SQL:
-  // npm run load:verify  →  sección 2b debe mostrar 1 cobro para esta referencia.
+  // npm run load:verify  ->  sección 2b debe mostrar 1 cobro para esta referencia.
   return { stdout: '\n' + JSON.stringify({
     requests: data.metrics.http_reqs.values.count,
     p95_ms: Math.round(data.metrics.http_req_duration.values['p(95)']),

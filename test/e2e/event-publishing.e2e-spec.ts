@@ -11,7 +11,7 @@ import { REDIS } from '../../src/shared/infrastructure/tokens';
 import { auth, bootApi, db, eventually, newKey, paymentBody, resetState } from './helpers';
 
 /**
- * Lado PRODUCTOR con Kafka real: cobro → outbox → relay → payment.status-changed.
+ * Lado PRODUCTOR con Kafka real: cobro -> outbox -> relay -> payment.status-changed.
  * Lo que pase después (settlement, conciliación, antifraude) es de cada consumidor;
  * aquí se verifica que lo publicado cumpla el contrato v2.
  */

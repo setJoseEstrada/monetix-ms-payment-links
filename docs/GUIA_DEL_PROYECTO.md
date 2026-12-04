@@ -60,11 +60,11 @@ Una sola imagen para los dos modos asegura que la migración y la app que la usa
 
 ```
 POST /v1/payments
-  1. RESERVAR  (tx)  idempotency_key ON CONFLICT DO NOTHING → payment PENDING
+  1. RESERVAR  (tx)  idempotency_key ON CONFLICT DO NOTHING -> payment PENDING
   2. COBRAR    (sin tx)  adquirente con timeout 5 s
   3. FINALIZAR (tx)  payment APPROVED/DECLINED/PENDING_REVERSAL + outbox_event + respuesta guardada
-relay  outbox_event → Kafka
-worker      (monetix-worker-settlement) inbox + ledger + saldo en SU base → commit del offset
+relay  outbox_event -> Kafka
+worker      (monetix-worker-settlement) inbox + ledger + saldo en SU base -> commit del offset
 ```
 
 ### Datos
@@ -95,7 +95,7 @@ npm run keys:generate            # llaves RSA del JWT en ./keys
 docker compose up -d --wait postgres redis kafka
 docker compose run --rm kafka-init
 npm run start:api                # :3100 (migra al arrancar: MIGRATIONS_ON_START=true)
-# saldo: ../monetix-worker-settlement → npm start (:3101)
+# saldo: ../monetix-worker-settlement -> npm start (:3101)
 ```
 
 ### Archivos de ambiente
@@ -115,7 +115,7 @@ Variables más importantes:
 | `DB_USER` / `DB_MIGRATION_USER` | Usuario de la app y usuario de migración |
 | `DB_MIGRATION_HOST` | Opcional. Host para migrar; en AWS el endpoint directo de RDS (la app usa RDS Proxy) |
 | `DB_POOL_MAX` | Conexiones por pod. La base recibe réplicas × este valor |
-| `MIGRATIONS_ON_START` | `true` → la API migra al arrancar. En EKS `false`: migra el modo `migrate` |
+| `MIGRATIONS_ON_START` | `true` -> la API migra al arrancar. En EKS `false`: migra el modo `migrate` |
 | `JOBS_ENABLED` | `false` en pruebas (los jobs se invocan a mano) |
 | `RATE_LIMIT_PER_MIN` | Peticiones por comercio por minuto |
 | `ACQUIRER_TIMEOUT_MS` | Timeout al adquirente (5000) |
@@ -144,13 +144,13 @@ npm test              # 144
 | Suite | Garantiza |
 |---|---|
 | `payment.spec.ts`, `money.spec.ts` | Transiciones de estado válidas, dinero en enteros y redondeo bancario |
-| `create-payment.spec.ts` | Idempotencia, timeout → reverso, cancelación, Redis caído (con repositorios en memoria) |
+| `create-payment.spec.ts` | Idempotencia, timeout -> reverso, cancelación, Redis caído (con repositorios en memoria) |
 | `contract.spec.ts` | El evento que publica la API cumple el esquema v2 (comisión congelada, traceparent en headers) |
 | `security.spec.ts` | Roles, 9 ataques de JWT, redacción de logs |
 | `security.e2e-spec.ts` | 401/403/404/400/413/429 de punta a punta y aislamiento por comercio |
 | `payments.e2e-spec.ts` | 20 peticiones simultáneas = 1 cobro, reversos con SKIP LOCKED, cobro huérfano |
 | `payment-links.e2e-spec.ts` | Ciclo del link, pagos simultáneos, historial, confirmación |
-| `event-publishing.e2e-spec.ts` | Cobro → outbox → Kafka real: esquema v2, traza continua, comisión congelada, Kafka caído |
+| `event-publishing.e2e-spec.ts` | Cobro -> outbox -> Kafka real: esquema v2, traza continua, comisión congelada, Kafka caído |
 | `db-permissions.e2e-spec.ts` | La app no puede borrar, alterar el esquema ni la bitácora |
 
 **Smoke test manual** (servicio arriba):
@@ -160,7 +160,7 @@ API=$(npm run -s token -- --roles api_client)
 curl -s -X POST localhost:3100/v1/payments -H "Authorization: Bearer $API" -H "Idempotency-Key: $(uuidgen)" \
   -H 'Content-Type: application/json' \
   -d '{"merchantId":"m-42","amount":15000,"currency":"MXN","reference":"smoke-1","cardToken":"tok_approve"}'
-# → 201 APPROVED. Repite el MISMO comando con la MISMA llave → misma respuesta, sin segundo cargo.
+# -> 201 APPROVED. Repite el MISMO comando con la MISMA llave -> misma respuesta, sin segundo cargo.
 ```
 
 **Postman:** `npm run postman:env` genera los tokens; después importa la colección de `postman/`. Ver [`postman/README.md`](../postman/README.md).

@@ -2,7 +2,7 @@ import { Money } from '../../../shared/domain/money';
 import { Payment, PaymentStatus } from '../../domain/payment';
 import { PaymentLink, PaymentLinkStatus } from '../../domain/payment-link';
 
-/** Fila de BD (snake_case) → entidad de dominio (camelCase). Patrón Data Mapper. */
+/** Fila de BD (snake_case) -> entidad de dominio (camelCase). Patrón Data Mapper. */
 export function rowToPayment(r: any): Payment {
   return Payment.rehydrate({
     id: r.payment_id,

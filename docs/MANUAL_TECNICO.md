@@ -214,7 +214,7 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | provider_config_id | serial | PK | Identificador |
-| provider_id | smallint | FK → payment_provider, NN | Proveedor |
+| provider_id | smallint | FK -> payment_provider, NN | Proveedor |
 | environment | varchar(20) | NN, CHECK | `local` · `test` · `staging` · `production` |
 | base_url | text | NN | URL base del API del proveedor |
 | timeout_ms | integer | NN, 100–30000 | Timeout de llamadas (el caso usa 5000) |
@@ -228,7 +228,7 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | legal_name | text | NN | Razón social |
 | trade_name | text | NN | Nombre comercial |
 | mcc | char(4) | NN, 4 dígitos | **ISO 18245** Merchant Category Code (giro) |
-| country_code | char(2) | FK → country, NN | **ISO 3166-1** país del comercio |
+| country_code | char(2) | FK -> country, NN | **ISO 3166-1** país del comercio |
 | fee_bps | integer | NN, 0–10000 | Comisión **vigente** del comercio en puntos base (350 = 3.50 %). Al crear un cobro se copia a `payment.fee_bps` |
 | status | varchar(20) | NN, CHECK | `ACTIVE` o `SUSPENDED`. Un comercio suspendido no cobra ni crea links |
 | created_at | timestamptz | NN | Alta |
@@ -237,8 +237,8 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | merchant_provider_id | serial | PK | Identificador |
-| merchant_id | varchar(40) | FK → merchant, NN | Comercio |
-| provider_id | smallint | FK → payment_provider, NN | Proveedor |
+| merchant_id | varchar(40) | FK -> merchant, NN | Comercio |
+| provider_id | smallint | FK -> payment_provider, NN | Proveedor |
 | external_merchant_id | text | NN | Id que el proveedor asignó al comercio |
 | is_default | boolean | NN | Proveedor por defecto. Índice único parcial: solo uno por comercio |
 | — | — | UK (merchant_id, provider_id) | Una afiliación por par |
@@ -247,7 +247,7 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | user_id | varchar(80) | PK | = claim `sub` del JWT (semilla: `<rol>@<comercio>`) |
-| merchant_id | varchar(40) | FK → merchant, NN | Comercio al que pertenece |
+| merchant_id | varchar(40) | FK -> merchant, NN | Comercio al que pertenece |
 | username | text | NN | Nombre visible |
 | role | varchar(20) | NN, CHECK | `colaborador` · `auditor` · `gerente` · `api_client` (permisos en `permissions.ts`) |
 | is_active | boolean | NN | Baja lógica |
@@ -257,7 +257,7 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | customer_id | uuid | PK | Identificador |
-| merchant_id | varchar(40) | FK → merchant, NN | Comercio dueño del dato |
+| merchant_id | varchar(40) | FK -> merchant, NN | Comercio dueño del dato |
 | email | text | | Correo (se redacta en logs) |
 | telephone | varchar(20) | | Teléfono E.164 `+525512345678` (se redacta en logs) |
 | created_at | timestamptz | NN | Alta |
@@ -269,18 +269,18 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | payment_link_id | uuid | PK | Identificador interno (en la API: `id`) |
-| merchant_id | varchar(40) | FK → merchant, NN | Comercio que lo emite. **Toda consulta filtra por esta columna** |
-| provider_id | smallint | FK → payment_provider, NN | Proveedor que procesará el pago (el default del comercio) |
-| status_code | varchar(20) | FK → payment_link_status, NN | Estado actual |
+| merchant_id | varchar(40) | FK -> merchant, NN | Comercio que lo emite. **Toda consulta filtra por esta columna** |
+| provider_id | smallint | FK -> payment_provider, NN | Proveedor que procesará el pago (el default del comercio) |
+| status_code | varchar(20) | FK -> payment_link_status, NN | Estado actual |
 | token | varchar(64) | UK, NN | 192 bits aleatorios (base64url). Identifica el link en la URL pública sin exponer el id |
 | url | text | NN | `PAYMENT_LINK_BASE_URL/<token>` |
 | amount_minor | bigint | NN, > 0 | Monto exacto a pagar, en centavos |
-| currency_code | char(3) | FK → currency, NN | Moneda |
+| currency_code | char(3) | FK -> currency, NN | Moneda |
 | description | varchar(140) | NN | Concepto visible al cliente |
 | expire_date | timestamptz | NN | Vencimiento. Pasada la fecha se reporta `EXPIRED` aunque el job no haya corrido |
 | additional_info | jsonb | NN, default `{}` | Datos libres del comercio (número de pedido…). No es lugar para datos de tarjeta |
-| customer_id | uuid | FK → customer | Cliente destinatario (opcional) |
-| created_by_user_id | varchar(80) | FK → app_user, NN | Quién lo generó |
+| customer_id | uuid | FK -> customer | Cliente destinatario (opcional) |
+| created_by_user_id | varchar(80) | FK -> app_user, NN | Quién lo generó |
 | paid_payment_id | uuid | | Cobro que lo pagó |
 | created_at / updated_at | timestamptz | NN | Auditoría |
 
@@ -288,9 +288,9 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | history_id | bigserial | PK | Orden de los cambios |
-| payment_link_id | uuid | FK → payment_link, NN | Link |
-| from_status_code | varchar(20) | FK → payment_link_status | Estado anterior (`NULL` al crearse) |
-| to_status_code | varchar(20) | FK → payment_link_status, NN | Estado nuevo |
+| payment_link_id | uuid | FK -> payment_link, NN | Link |
+| from_status_code | varchar(20) | FK -> payment_link_status | Estado anterior (`NULL` al crearse) |
+| to_status_code | varchar(20) | FK -> payment_link_status, NN | Estado nuevo |
 | changed_by | varchar(80) | NN | `user_id` que lo provocó, o `system:<job>` (p. ej. `system:expire-links`) |
 | reason | text | | Motivo (`created`, `payment <id> APPROVED`, `expire_date reached`…) |
 | request_id | text | | `X-Request-Id` de la petición, para cruzar con logs |
@@ -300,8 +300,8 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | dispatch_id | uuid | PK | Identificador |
-| payment_link_id | uuid | FK → payment_link, NN | Link enviado |
-| channel_type_code | varchar(20) | FK → channel_type, NN | Canal |
+| payment_link_id | uuid | FK -> payment_link, NN | Link enviado |
+| channel_type_code | varchar(20) | FK -> channel_type, NN | Canal |
 | status | varchar(20) | NN, CHECK | `PENDING` (creado) · `SENT` · `FAILED`. El envío real lo haría un consumidor aparte (fuera de alcance) |
 | recipient_address | text | NN | Correo o teléfono destino (PII) |
 | created_at / sent_at | timestamptz | | Creación y envío |
@@ -312,14 +312,14 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | payment_id | uuid | PK | Identificador (en la API: `id`) |
-| merchant_id | varchar(40) | FK → merchant, NN | Comercio que cobra |
-| payment_link_id | uuid | FK → payment_link | Link que se paga (opcional; un cobro puede ser directo) |
-| provider_id | smallint | FK → payment_provider, NN | Proveedor usado |
-| payment_method_type_code | varchar(20) | FK → payment_method_type, NN | `CARD` |
+| merchant_id | varchar(40) | FK -> merchant, NN | Comercio que cobra |
+| payment_link_id | uuid | FK -> payment_link | Link que se paga (opcional; un cobro puede ser directo) |
+| provider_id | smallint | FK -> payment_provider, NN | Proveedor usado |
+| payment_method_type_code | varchar(20) | FK -> payment_method_type, NN | `CARD` |
 | amount_minor | bigint | NN, > 0 | Monto cobrado al tarjetahabiente. **No incluye comisión** |
-| currency_code | char(3) | FK → currency, NN | Moneda |
+| currency_code | char(3) | FK -> currency, NN | Moneda |
 | reference | varchar(64) | NN | Referencia del comercio (número de orden) |
-| status | varchar(20) | NN, CHECK | `PENDING` → `APPROVED` / `DECLINED` / `PENDING_REVERSAL` → `REVERSED` / `REVERSAL_FAILED`; `APPROVED` → `CANCELLED` |
+| status | varchar(20) | NN, CHECK | `PENDING` -> `APPROVED` / `DECLINED` / `PENDING_REVERSAL` -> `REVERSED` / `REVERSAL_FAILED`; `APPROVED` -> `CANCELLED` |
 | decline_reason | text | | Motivo del rechazo del banco |
 | response_code | varchar(2) | | **ISO 8583 campo 39**: `00` aprobado · `51` fondos insuficientes · `91` emisor no disponible |
 | authorization_code | varchar(6) | | **ISO 8583 campo 38**: código de autorización del emisor (solo si se aprobó) |
@@ -337,15 +337,15 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | payment_confirmation_id | uuid | PK | Identificador |
-| payment_link_id | uuid | FK → payment_link, NN | Link pagado |
-| payment_id | uuid | FK → payment, UK, NN | Cobro que lo generó (1 a 1) |
-| provider_id | smallint | FK → payment_provider, NN | Proveedor que confirmó |
-| status_code | varchar(20) | FK → payment_confirmation_status, NN | `CONFIRMED` al aprobarse · `REVERSED` si el cobro se cancela |
-| payment_method_type_code | varchar(20) | FK → payment_method_type, NN | Método |
+| payment_link_id | uuid | FK -> payment_link, NN | Link pagado |
+| payment_id | uuid | FK -> payment, UK, NN | Cobro que lo generó (1 a 1) |
+| provider_id | smallint | FK -> payment_provider, NN | Proveedor que confirmó |
+| status_code | varchar(20) | FK -> payment_confirmation_status, NN | `CONFIRMED` al aprobarse · `REVERSED` si el cobro se cancela |
+| payment_method_type_code | varchar(20) | FK -> payment_method_type, NN | Método |
 | provider_payment_reference | text | NN | Referencia del proveedor |
 | authorization_code | varchar(6) | NN | **ISO 8583 campo 38**: prueba de autorización del banco para conciliación, aclaraciones y contracargos |
 | amount_minor | bigint | NN, > 0 | Monto confirmado |
-| currency_code | char(3) | FK → currency, NN | Moneda |
+| currency_code | char(3) | FK -> currency, NN | Moneda |
 | paid_at | timestamptz | NN | Momento de la confirmación |
 | updated_at | timestamptz | NN | Último cambio de estado |
 
@@ -355,11 +355,11 @@ Abreviaturas: **PK** llave primaria · **FK** llave foránea · **UK** única ·
 | Campo | Tipo | Restricción | Significado |
 |---|---|---|---|
 | webhook_event_id | uuid | PK | Identificador |
-| provider_id | smallint | FK → payment_provider, NN | Quién la envía |
+| provider_id | smallint | FK -> payment_provider, NN | Quién la envía |
 | external_event_id | text | NN | Id del evento en el proveedor |
 | event_type | varchar(60) | NN | Tipo (`payment.succeeded`…) |
-| payment_link_id | uuid | FK → payment_link | Link relacionado |
-| payment_confirmation_id | uuid | FK → payment_confirmation | Confirmación relacionada |
+| payment_link_id | uuid | FK -> payment_link | Link relacionado |
+| payment_confirmation_id | uuid | FK -> payment_confirmation | Confirmación relacionada |
 | payload | jsonb | NN | Cuerpo ya filtrado, sin datos de tarjeta |
 | signature_valid | boolean | NN | Resultado de verificar la firma HMAC |
 | received_at / processed_at | timestamptz | | Recepción y procesamiento |
@@ -416,11 +416,11 @@ Las tablas `processed_event`, `ledger_entry` y `merchant_balance` viven en la ba
 
 | Evento | payment_link | payment | payment_confirmation | status_history | outbox_event |
 |---|---|---|---|---|---|
-| Crear link | INSERT `ACTIVE` | — | — | `NULL→ACTIVE` | — |
-| Cobro aprobado | `ACTIVE→PAID` | INSERT `PENDING` → `APPROVED` | INSERT `CONFIRMED` | `ACTIVE→PAID` | `APPROVED` |
-| Cobro rechazado | sigue `ACTIVE` | `PENDING→DECLINED` | — | — | `DECLINED` |
-| Timeout | sigue `ACTIVE` (bloqueado por cobro vivo) | `PENDING→PENDING_REVERSAL` | — | — | — |
-| Reverso exitoso | sigue `ACTIVE` (se puede volver a pagar) | `→REVERSED` | — | — | `REVERSED` |
-| Comercio cancela el cobro | sigue `PAID` | `APPROVED→CANCELLED` | `→REVERSED` | — | `CANCELLED` |
-| Comercio cancela el link | `ACTIVE→CANCELLED` | — | — | `ACTIVE→CANCELLED` | — |
-| Vence | `ACTIVE→EXPIRED` (job, salvo cobro vivo) | — | — | `ACTIVE→EXPIRED` por `system:expire-links` | — |
+| Crear link | INSERT `ACTIVE` | — | — | `NULL->ACTIVE` | — |
+| Cobro aprobado | `ACTIVE->PAID` | INSERT `PENDING` -> `APPROVED` | INSERT `CONFIRMED` | `ACTIVE->PAID` | `APPROVED` |
+| Cobro rechazado | sigue `ACTIVE` | `PENDING->DECLINED` | — | — | `DECLINED` |
+| Timeout | sigue `ACTIVE` (bloqueado por cobro vivo) | `PENDING->PENDING_REVERSAL` | — | — | — |
+| Reverso exitoso | sigue `ACTIVE` (se puede volver a pagar) | `->REVERSED` | — | — | `REVERSED` |
+| Comercio cancela el cobro | sigue `PAID` | `APPROVED->CANCELLED` | `->REVERSED` | — | `CANCELLED` |
+| Comercio cancela el link | `ACTIVE->CANCELLED` | — | — | `ACTIVE->CANCELLED` | — |
+| Vence | `ACTIVE->EXPIRED` (job, salvo cobro vivo) | — | — | `ACTIVE->EXPIRED` por `system:expire-links` | — |

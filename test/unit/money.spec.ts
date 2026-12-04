@@ -17,7 +17,7 @@ describe('Money', () => {
   });
 
   it('redondeo bancario: .5 va al par más cercano', () => {
-    // 50 * 1 % = 0.5 → 0 (par) ; 150 * 1 % = 1.5 → 2 (par)
+    // 50 * 1 % = 0.5 -> 0 (par) ; 150 * 1 % = 1.5 -> 2 (par)
     expect(Money.of(50, 'MXN').percentage(100).amountMinor).toBe(0);
     expect(Money.of(150, 'MXN').percentage(100).amountMinor).toBe(2);
     expect(Money.of(250, 'MXN').percentage(100).amountMinor).toBe(2);

@@ -2,7 +2,7 @@
   "info": {
     "name": "monetix-ms-payment-links",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "API de links de pago y cobros (local).\n\n**Antes de usarla:** genera los tokens con `npm run postman:env`, importa `postman/local.postman_environment.json` y selecciónalo arriba a la derecha. \n\n- Guía de la API: [docs/api/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/README.md)\n- Contrato: [docs/api/openapi.yaml](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/openapi.yaml)\n- Cómo usar la colección: [postman/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/postman/README.md)\n- Saldo (carpetas 0 y 3): [monetix-worker-settlement](https://github.com/setJoseEstrada/monetix-worker-settlement)\n\nFuente de verdad: `postman/monetix-ms-payment-links.postman_collection.json` del repo; esta copia se reemplaza desde ahí.\n\nCorre las carpetas en orden (0 → 4): cada paso guarda ids (`linkId`, `paymentId`) que usan los siguientes."
+    "description": "API de links de pago y cobros (local).\n\n**Antes de usarla:** genera los tokens con `npm run postman:env`, importa `postman/local.postman_environment.json` y selecciónalo arriba a la derecha. \n\n- Guía de la API: [docs/api/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/README.md)\n- Contrato: [docs/api/openapi.yaml](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/docs/api/openapi.yaml)\n- Cómo usar la colección: [postman/README.md](https://github.com/setJoseEstrada/monetix-ms-payment-links/blob/main/postman/README.md)\n- Saldo (carpetas 0 y 3): [monetix-worker-settlement](https://github.com/setJoseEstrada/monetix-worker-settlement)\n\nFuente de verdad: `postman/monetix-ms-payment-links.postman_collection.json` del repo; esta copia se reemplaza desde ahí.\n\nCorre las carpetas en orden (0 -> 4): cada paso guarda ids (`linkId`, `paymentId`) que usan los siguientes."
   },
   "auth": {
     "type": "bearer",
@@ -433,7 +433,7 @@
                 "cancel"
               ]
             },
-            "description": "ACTIVE → CANCELLED. Cancelarlo otra vez es idempotente: 200 con el mismo estado. Un link PAID o EXPIRED responde 409.",
+            "description": "ACTIVE -> CANCELLED. Cancelarlo otra vez es idempotente: 200 con el mismo estado. Un link PAID o EXPIRED responde 409.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -593,7 +593,7 @@
           ]
         },
         {
-          "name": "Misma llave, otro monto → 422",
+          "name": "Misma llave, otro monto -> 422",
           "request": {
             "method": "POST",
             "header": [
@@ -718,7 +718,7 @@
           ]
         },
         {
-          "name": "Cobrar · timeout → reverso",
+          "name": "Cobrar · timeout -> reverso",
           "request": {
             "method": "POST",
             "header": [
@@ -986,7 +986,7 @@
                 "cancel"
               ]
             },
-            "description": "APPROVED → CANCELLED (void). Requiere rol gerente; el worker de settlement registra el DEBIT.",
+            "description": "APPROVED -> CANCELLED (void). Requiere rol gerente; el worker de settlement registra el DEBIT.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1109,7 +1109,7 @@
       "description": "Casos que **tienen** que responder error. Sirven para demostrar la seguridad en la sesión.",
       "item": [
         {
-          "name": "Sin token → 401",
+          "name": "Sin token -> 401",
           "request": {
             "method": "GET",
             "header": [],
@@ -1141,7 +1141,7 @@
           ]
         },
         {
-          "name": "Token inválido → 401",
+          "name": "Token inválido -> 401",
           "request": {
             "method": "GET",
             "header": [],
@@ -1180,7 +1180,7 @@
           ]
         },
         {
-          "name": "Colaborador crea link → 403",
+          "name": "Colaborador crea link -> 403",
           "request": {
             "method": "POST",
             "header": [
@@ -1233,7 +1233,7 @@
           ]
         },
         {
-          "name": "Auditor cobra → 403",
+          "name": "Auditor cobra -> 403",
           "request": {
             "method": "POST",
             "header": [
@@ -1300,7 +1300,7 @@
           ]
         },
         {
-          "name": "Cobrar a nombre de otro comercio → 403",
+          "name": "Cobrar a nombre de otro comercio -> 403",
           "request": {
             "method": "POST",
             "header": [
@@ -1367,7 +1367,7 @@
           ]
         },
         {
-          "name": "Ver link de otro comercio → 404",
+          "name": "Ver link de otro comercio -> 404",
           "request": {
             "method": "GET",
             "header": [],
@@ -1407,7 +1407,7 @@
           ]
         },
         {
-          "name": "Mandar número de tarjeta → 400",
+          "name": "Mandar número de tarjeta -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -1474,7 +1474,7 @@
           ]
         },
         {
-          "name": "Sin Idempotency-Key → 400",
+          "name": "Sin Idempotency-Key -> 400",
           "request": {
             "method": "POST",
             "header": [

@@ -20,7 +20,7 @@ import { Principal } from './principal';
 
 /**
  * Cadena de guards (patrón Chain of Responsibility de NestJS):
- *   AuthGuard (¿quién eres?) → PermissionsGuard (¿puedes?) → RateLimitGuard (¿cuánto?)
+ *   AuthGuard (¿quién eres?) -> PermissionsGuard (¿puedes?) -> RateLimitGuard (¿cuánto?)
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
