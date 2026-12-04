@@ -15,7 +15,7 @@ const DEADLOCK = '40P01';
 const MAX_ATTEMPTS = 3;
 
 /**
- * Unit of Work sobre DataSource.transaction: BEGIN → work → COMMIT, o ROLLBACK si algo lanza.
+ * Unit of Work sobre DataSource.transaction: BEGIN -> work -> COMMIT, o ROLLBACK si algo lanza.
  * Red de seguridad: si PostgreSQL aborta por deadlock, la transacción completa se repite
  * (es seguro porque dentro solo hay escrituras a la base, nunca llamadas a terceros).
  */

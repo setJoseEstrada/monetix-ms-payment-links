@@ -43,7 +43,7 @@ export interface PaymentLinkRepository {
   markPaid(merchantId: string, id: string, paymentId: string): Promise<boolean>;
   saveCancelled(merchantId: string, id: string): Promise<boolean>;
   hasLivePayment(id: string): Promise<boolean>;
-  /** payment_link_status_history: cada transición del link queda registrada (de → a, quién, por qué). */
+  /** payment_link_status_history: cada transición del link queda registrada (de -> a, quién, por qué). */
   recordStatusChange(change: LinkStatusChange): Promise<void>;
   history(merchantId: string, id: string): Promise<LinkStatusChange[] | null>;
   insertCustomer(c: { id: string; merchantId: string; email?: string; telephone?: string }): Promise<void>;
@@ -72,7 +72,7 @@ export interface ConfirmationRepository {
     currency: string;
     paidAt: Date;
   }): Promise<void>;
-  /** Cancelación del cobro → la confirmación pasa a REVERSED. */
+  /** Cancelación del cobro -> la confirmación pasa a REVERSED. */
   markReversed(paymentId: string): Promise<boolean>;
 }
 
@@ -169,9 +169,9 @@ export const MAINTENANCE = Symbol('MAINTENANCE');
 export interface MaintenanceStore {
   /** Reclama reversos vencidos con FOR UPDATE SKIP LOCKED y les pone un "lease" para que nadie más los tome. */
   claimReversals(limit: number, leaseMs: number): Promise<Payment[]>;
-  /** Cobros PENDING abandonados (el proceso murió entre cobrar y guardar) → PENDING_REVERSAL. */
+  /** Cobros PENDING abandonados (el proceso murió entre cobrar y guardar) -> PENDING_REVERSAL. */
   sweepStalePending(olderThanMs: number): Promise<number>;
-  /** Links ACTIVE vencidos y sin cobro vivo → EXPIRED. */
+  /** Links ACTIVE vencidos y sin cobro vivo -> EXPIRED. */
   expireLinks(): Promise<number>;
   /** Toma eventos pendientes del outbox, ejecuta `send` y los marca publicados en la misma tx. */
   publishOutboxBatch(limit: number, send: (messages: OutgoingMessage[]) => Promise<void>): Promise<number>;

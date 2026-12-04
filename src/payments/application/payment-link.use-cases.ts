@@ -30,7 +30,7 @@ export class PaymentLinkUseCases {
   ) {}
 
   /**
-   * Crea el link (ACTIVE), su primera fila de historial (NULL → ACTIVE), el cliente si viene,
+   * Crea el link (ACTIVE), su primera fila de historial (NULL -> ACTIVE), el cliente si viene,
    * y el envío pendiente por el canal pedido. Todo en una transacción.
    */
   async create(ctx: RequestContext, input: CreateLinkInput) {

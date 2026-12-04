@@ -37,7 +37,7 @@ docker compose --profile app up -d --build --wait
 
 - La primera vez tarda unos minutos (construye las dos imágenes).
 - Crea solo las llaves del JWT local en `./keys` (hace lo mismo que `npm run keys:generate`, no lo corras tú), migra las dos bases y crea los tópicos.
-- Comprueba: http://localhost:3100/health y http://localhost:3101/health → `{"status":"ok"}`.
+- Comprueba: http://localhost:3100/health y http://localhost:3101/health -> `{"status":"ok"}`.
 - Logs: `docker compose logs -f api worker` · Apagar: `docker compose --profile app down` (agrega `-v` para borrar los datos).
 
 **3. Opción B · Correr con Node (para desarrollar y para las pruebas automáticas)**
@@ -52,7 +52,7 @@ npm run keys:generate    # OBLIGATORIO la 1.ª vez: crea las llaves del JWT en .
 docker compose up -d --wait postgres redis kafka
 docker compose run --rm kafka-init
 npm test                 # 144 pruebas (unitarias + e2e con PostgreSQL, Redis y Kafka reales)
-npm run start:api        # http://localhost:3100/health → {"status":"ok"}
+npm run start:api        # http://localhost:3100/health -> {"status":"ok"}
 ```
 
 Worker de settlement (terminal 2):
@@ -80,7 +80,7 @@ npm run postman:env      # genera tokens de cada rol en postman/local.postman_en
 
 > **Los tokens se firman con la llave de `./keys`.** Por eso `npm run keys:generate` va **antes** que `npm run postman:env` (en la opción A ya lo hizo Docker). Si ves `ENOENT ... keys/jwt-private.pem`, te faltó ese paso.
 
-En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.json` y `postman/local.postman_environment.json` → selecciona el environment **monetix local (m-42)** → clic derecho en la colección → **Run collection**. Son 29 peticiones con sus pruebas; la guía completa está en [`postman/README.md`](postman/README.md) y la referencia de la API en [`docs/api/README.md`](docs/api/README.md).
+En Postman: **Import** -> `postman/monetix-ms-payment-links.postman_collection.json` y `postman/local.postman_environment.json` -> selecciona el environment **monetix local (m-42)** -> clic derecho en la colección -> **Run collection**. Son 29 peticiones con sus pruebas; la guía completa está en [`postman/README.md`](postman/README.md) y la referencia de la API en [`docs/api/README.md`](docs/api/README.md).
 
 **5. Qué revisar después:** el código y sus decisiones (secciones 2 y 3) y las respuestas escritas (sección 5).
 
@@ -111,7 +111,7 @@ npm install
 cp .env.desarrollo .env      # ejemplo local (también hay .env.qa y .env.produccion de referencia)
 npm run keys:generate        # OBLIGATORIO la 1.ª vez: par RSA para JWT en ./keys (ignorado por git); sin él no se pueden firmar tokens
 docker compose up -d         # PostgreSQL :55432 · Redis :56379 · Kafka :59094 (+ crea los tópicos)
-npm run start:api            # API de pagos en :3100 (MIGRATIONS_ON_START=true → migra al arrancar)
+npm run start:api            # API de pagos en :3100 (MIGRATIONS_ON_START=true -> migra al arrancar)
 # Settlement (saldo) es otro repo: clónalo junto a este (../monetix-worker-settlement) y sigue su README
 ```
 
@@ -213,7 +213,7 @@ RATE_LIMIT_PER_MIN=1000000 npm run start:api     # sin rate limit para medir cap
 export TOKEN=$(npm run -s token -- --roles api_client --ttl 1h)
 npm run load:smoke          # 100 rps sostenidas
 npm run load:idempotency    # 50 VUs, 200 peticiones, MISMA llave
-npm run load:spike          # 10 → 300 rps
+npm run load:spike          # 10 -> 300 rps
 npm run load:verify         # SQL: sin duplicados, saldo = ledger, outbox vacío
 ```
 
@@ -223,7 +223,7 @@ Resultados en una MacBook Air con Docker Desktop:
 |---|---|
 | 100 rps × 30 s (3 001 cobros) | p95 **6.4 ms**, 0 % errores |
 | 200 peticiones simultáneas con la misma llave | **1 solo cobro** en BD, 0 respuestas inesperadas (solo 201/409) |
-| Pico 10 → 300 rps | p95 7.8 ms, **0 errores 5xx** |
+| Pico 10 -> 300 rps | p95 7.8 ms, **0 errores 5xx** |
 | Verificación SQL (12 202 cobros) | 0 duplicados · saldo = suma del ledger · outbox sin pendientes |
 
 ---
@@ -237,7 +237,7 @@ Resultados en una MacBook Air con Docker Desktop:
 
 ```
 src/
-  payments/                     ← bounded context de links y cobros
+  payments/                     <- bounded context de links y cobros
     domain/                     entidades y reglas (sin NestJS, TypeORM ni Kafka)
     application/                casos de uso + ports/ (interfaces que la app necesita)
     infrastructure/             adaptadores: http, persistence, redis, kafka, acquirer, jobs
@@ -255,13 +255,13 @@ El único contrato entre ambos es el evento, versionado en `contracts/payment-st
 
 ```
 1. RESERVAR (tx)   INSERT idempotency_key ON CONFLICT DO NOTHING
-                   [+ SELECT payment_link FOR UPDATE]  →  INSERT payment (PENDING)
+                   [+ SELECT payment_link FOR UPDATE]  ->  INSERT payment (PENDING)
 2. COBRAR          AcquirerClient con timeout de 5 s (SIN transacción abierta)
-3. FINALIZAR (tx)  [lock del link] → UPDATE payment WHERE status='PENDING'
-                   → link PAID + payment_confirmation + status_history
-                   → INSERT outbox_event → idempotency_key COMPLETED
-   relay           outbox_event → Kafka (FOR UPDATE SKIP LOCKED)
-   worker          (otro repo) processed_event + ledger_entry + UPDATE balance (una tx) → commit del offset
+3. FINALIZAR (tx)  [lock del link] -> UPDATE payment WHERE status='PENDING'
+                   -> link PAID + payment_confirmation + status_history
+                   -> INSERT outbox_event -> idempotency_key COMPLETED
+   relay           outbox_event -> Kafka (FOR UPDATE SKIP LOCKED)
+   worker          (otro repo) processed_event + ledger_entry + UPDATE balance (una tx) -> commit del offset
 ```
 
 ---
@@ -271,8 +271,8 @@ El único contrato entre ambos es el evento, versionado en `contracts/payment-st
 | Tema | Decisión | Por qué |
 |---|---|---|
 | Dinero | Entero en centavos (`amount_minor bigint`). Comisión en puntos base con BigInt y **redondeo bancario** | Nunca float: `0.1+0.2≠0.3`. Half-even no sesga el redondeo |
-| Idempotencia | **PK `(merchant_id, idem_key)` en PostgreSQL**, reservada *antes* de cobrar. Hash SHA-256 del cuerpo canónico. Redis es solo un atajo de 24 h | Si Redis se reinicia, la BD sigue garantizando. Mismo cuerpo → replay; otro cuerpo → 422; en curso → 409 |
-| Timeout | Se trata como **resultado desconocido** → `PENDING_REVERSAL` → reverso agendado. 5xx igual | Nunca se reintenta un cargo cuyo resultado no conoces |
+| Idempotencia | **PK `(merchant_id, idem_key)` en PostgreSQL**, reservada *antes* de cobrar. Hash SHA-256 del cuerpo canónico. Redis es solo un atajo de 24 h | Si Redis se reinicia, la BD sigue garantizando. Mismo cuerpo -> replay; otro cuerpo -> 422; en curso -> 409 |
+| Timeout | Se trata como **resultado desconocido** -> `PENDING_REVERSAL` -> reverso agendado. 5xx igual | Nunca se reintenta un cargo cuyo resultado no conoces |
 | Reverso | Worker con **`FOR UPDATE SKIP LOCKED` + lease**, backoff exponencial con jitter, `REVERSAL_FAILED` tras N intentos | Seguro con N réplicas. La llamada al adquirente queda fuera de la transacción |
 | Cobro "huérfano" | Un job pasa los `PENDING` de más de 2 min a `PENDING_REVERSAL` y cierra su llave de idempotencia | Por si el proceso muere entre cobrar y guardar |
 | Reverso vs. cancelación | **Reverso:** lo dispara el sistema por incertidumbre. **Cancelación (void):** la pide el comercio sobre un `APPROVED` y debita el saldo con un asiento `DEBIT` | Son operaciones distintas con disparadores distintos |
@@ -280,7 +280,7 @@ El único contrato entre ambos es el evento, versionado en `contracts/payment-st
 | Consumidor | **Inbox:** `processed_event` + `UNIQUE(payment_id, entry_type)` + `balance = balance + Δ` atómico. Offset **después** del commit | At-least-once + idempotencia = efecto exactamente una vez. Sin lost update |
 | Mensajes malos | Veneno (JSON inválido, comercio inexistente): directo a la DLQ. Transitorios: 3 reintentos y luego DLQ, con cabeceras del error y del offset original | El consumidor nunca se atora y no se pierde nada |
 | Concurrencia en links | `SELECT … FOR UPDATE` del link + índice único parcial `one_live_payment_per_link` | Dos clientes pagando a la vez: uno cobra y el otro recibe 409 |
-| Orden de locks | Siempre **link → cobro**, en la reserva y en la finalización | La prueba e2e de pagos simultáneos encontró un deadlock con el orden inverso. Además, el UoW reintenta ante `40P01` |
+| Orden de locks | Siempre **link -> cobro**, en la reserva y en la finalización | La prueba e2e de pagos simultáneos encontró un deadlock con el orden inverso. Además, el UoW reintenta ante `40P01` |
 | Migraciones | `pg_advisory_lock` alrededor de `runMigrations` | Varias réplicas arrancando juntas chocaban |
 | Esquema | Tablas en singular, catálogos con llave natural (`code`), bitácoras con trigger *append-only* | Ver `docs/MANUAL_TECNICO.md` |
 | Usuarios de BD | `monetix_migrator` (DDL, solo `migrate`), `ms_payment_links_app` (sin DELETE ni DDL, y UPDATE de `payment` solo en columnas de estado: monto, comercio y comisión son inmutables) y `monetix_readonly` (sin PII). Los GRANT están en una migración y hay pruebas e2e que lo verifican | Una inyección SQL no podría borrar tablas ni alterar la bitácora |
@@ -306,10 +306,10 @@ El único contrato entre ambos es el evento, versionado en `contracts/payment-st
   - el `merchantId` sale **del token**;
   - si el cuerpo trae otro, responde 403;
   - toda SQL filtra por `merchant_id`;
-  - recurso de otro comercio → **404** (no revela que existe);
+  - recurso de otro comercio -> **404** (no revela que existe);
   - el saldo es `/merchants/me`;
   - la llave de Redis incluye el comercio.
-- **Rate limit:** por comercio en Redis (ventana de 1 min) → 429 con `Retry-After`. Si Redis cae, deja pasar (*fail-open*) y lo registra.
+- **Rate limit:** por comercio en Redis (ventana de 1 min) -> 429 con `Retry-After`. Si Redis cae, deja pasar (*fail-open*) y lo registra.
 - **Entrada:**
   - `ValidationPipe` con `whitelist` y `forbidNonWhitelisted` (si llegan `pan` o `cvv`, responde 400);
   - `cardToken` con formato `tok_*`;
@@ -437,7 +437,7 @@ Flujo **Git Flow**:
 git switch develop && git pull
 git switch -c feature/mi-cambio      # trabajar, commit
 git push -u origin feature/mi-cambio # PR hacia develop (sin CI)
-# cuando develop está listo: PR develop → main (aquí sí corre el CI)
+# cuando develop está listo: PR develop -> main (aquí sí corre el CI)
 ```
 
 ## 6. Documentación adicional

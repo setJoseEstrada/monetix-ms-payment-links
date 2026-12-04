@@ -79,7 +79,7 @@ describe('CreatePaymentUseCase', () => {
     expect(acquirer.calls.charge).toBe(1);
   });
 
-  it('error 500 del adquirente también es "resultado desconocido" → PENDING_REVERSAL', async () => {
+  it('error 500 del adquirente también es "resultado desconocido" -> PENDING_REVERSAL', async () => {
     const { useCase } = setup();
     const res = await useCase.execute({ ctx: principal(), idempotencyKey: 'key-00008', body: body({ cardToken: 'tok_error' }) });
     expect((res.body as any).status).toBe('PENDING_REVERSAL');

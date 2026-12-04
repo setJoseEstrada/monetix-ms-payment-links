@@ -1,7 +1,7 @@
 /**
  * Genera el environment de Postman con un token por rol, ya firmado con la llave local.
  *
- *   npm run postman:env                 → tokens de m-42 válidos 8 h
+ *   npm run postman:env                 -> tokens de m-42 válidos 8 h
  *   npm run postman:env -- --merchant m-77 --ttl 2h
  *
  * Escribe postman/local.postman_environment.json (ignorado por git: contiene tokens).

@@ -11,7 +11,7 @@ import { CreatePaymentDto, CreatePaymentLinkDto, ListQueryDto } from './dto';
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,64}$/;
 
 /**
- * Adaptadores de ENTRADA (HTTP). Solo traducen HTTP ↔ caso de uso: sin reglas de negocio.
+ * Adaptadores de ENTRADA (HTTP). Solo traducen HTTP <-> caso de uso: sin reglas de negocio.
  * Cada endpoint declara el permiso que necesita; el comercio sale siempre del token.
  */
 @Controller('v1/payments')

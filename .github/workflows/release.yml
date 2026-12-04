@@ -1,11 +1,11 @@
 # RELEASE (BORRADOR, valores ficticios). Este repo NO despliega: publica la imagen y propone
 # la versión nueva en monetix-platform-deploy, donde Argo CD la aplica al hacer merge (GitOps).
 #
-#   1. OIDC → credenciales temporales de AWS (sin access keys guardadas)
+#   1. OIDC -> credenciales temporales de AWS (sin access keys guardadas)
 #   2. build + push a ECR con etiqueta = commit (inmutable)
-#   3. PR en monetix-platform-deploy: apps/payment-links/overlays/production → newTag = commit
+#   3. PR en monetix-platform-deploy: apps/payment-links/overlays/production -> newTag = commit
 #
-# Variables (Settings → Variables): AWS_REGION, AWS_ACCOUNT_ID, AWS_RELEASE_ROLE_ARN (solo push a ECR).
+# Variables (Settings -> Variables): AWS_REGION, AWS_ACCOUNT_ID, AWS_RELEASE_ROLE_ARN (solo push a ECR).
 # Secreto: PLATFORM_DEPLOY_TOKEN (GitHub App o token fine-grained con permiso SOLO para abrir PRs
 #          en monetix-platform-deploy). Es lo único que guarda GitHub, y no da acceso al clúster.
 #
