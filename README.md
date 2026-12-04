@@ -82,7 +82,7 @@ npm run postman:env      # genera tokens de cada rol en postman/local.postman_en
 
 En Postman: **Import** → `postman/monetix-ms-payment-links.postman_collection.json` y `postman/local.postman_environment.json` → selecciona el environment **monetix local (m-42)** → clic derecho en la colección → **Run collection**. Son 29 peticiones con sus pruebas; la guía completa está en [`postman/README.md`](postman/README.md) y la referencia de la API en [`docs/api/README.md`](docs/api/README.md).
 
-**5. Qué revisar después:** el código y sus decisiones (secciones 2 y 3), la revisión del código del proveedor en [`REVIEW.md`](REVIEW.md) y las respuestas escritas (sección 5).
+**5. Qué revisar después:** el código y sus decisiones (secciones 2 y 3) y las respuestas escritas (sección 5).
 
 | Si pasa esto | Haz esto |
 |---|---|
@@ -443,7 +443,6 @@ git push -u origin feature/mi-cambio # PR hacia develop (sin CI)
 ## 6. Documentación adicional
 
 - [`docs/MANUAL_TECNICO.md`](docs/MANUAL_TECNICO.md): diagrama entidad-relación y diccionario de datos campo por campo.
-- [`REVIEW.md`](REVIEW.md): revisión de código de la Parte B.
 - [`docs/GUIA_DEL_PROYECTO.md`](docs/GUIA_DEL_PROYECTO.md): qué es, arquitectura, modos del binario, pruebas base y cómo agregar un endpoint.
 - [`docs/api/openapi.yaml`](docs/api/openapi.yaml): **contrato oficial** de la API (OpenAPI 3.1), validado contra las rutas del código.
 - [`contracts/payment-status-changed.v2.schema.json`](contracts/payment-status-changed.v2.schema.json): contrato del evento de Kafka.
