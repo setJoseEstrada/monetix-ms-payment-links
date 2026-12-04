@@ -365,10 +365,10 @@ Revisé, ejecuté y modifiqué todo. Las decisiones de diseño, las pruebas de c
 
 ### C1. El comercio reintenta un cobro y Redis se reinició entre ambos intentos. ¿Cómo garantizas que no haya doble cargo?
 
-Redis no es la garantía; **PostgreSQL sí**. Antes de llamar al adquirente, en una transacción corta, inserto la llave en `idempotency_key` con **PK `(merchant_id, idem_key)`** usando `INSERT … ON CONFLICT DO NOTHING RETURNING`, y en esa misma transacción creo el cobro `PENDING`.
+Redis no es la garantía; **PostgreSQL sí**. Antes de llamar al adquirente, en una transacción corta, inserté la llave en `idempotency_key` con **PK `(merchant_id, idem_key)`** usando `INSERT … ON CONFLICT DO NOTHING RETURNING`, y en esa misma transacción creé el cobro `PENDING`.
 
-En el segundo intento la PK choca, aunque Redis esté vacío. Leo el registro:
-- **mismo hash del cuerpo y `COMPLETED`:** devuelvo la respuesta guardada sin cobrar;
+En el segundo intento la PK choca, aunque Redis esté vacío. Leí el registro:
+- **mismo hash del cuerpo y `COMPLETED`:** devolví la respuesta guardada sin cobrar;
 - **otro hash:** 422;
 - **`IN_PROGRESS`:** 409.
 
